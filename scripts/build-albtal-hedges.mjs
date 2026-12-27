@@ -12,6 +12,7 @@ import {trackWalls} from '../src/world/roads/track-walls.js'
 import {hedgeWidth} from '../src/world/roads/track-hedges.js'
 import {signalTiles} from '../src/track/infrastructure/rail-signals-route.js'
 import {buildCityTile} from '../src/world/buildings/city.js'
+import {riverBridgeAt} from '../src/world/bridges/river-bridges-data.js'
 import {regionalSurvey} from '../src/stations/regional/regional-platforms-data.js'
 
 const size=192,spacing=2,half=hedgeWidth/2,graph=getRailGraph()
@@ -49,16 +50,17 @@ function built(x,z){
 function onStreet(x,z){
   const ix=Math.floor(x/size),iz=Math.floor(z/size)
   for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)for(const s of deckStreets(ix+a,iz+c)){
-    // Kinds from 40 on are hedges, fences and walls. 8 is the pavement on the
+    // Kind 39 is a stream, from 40 on follow hedges, fences and walls. 8 is the pavement on the
     // left of the street, 16 the one on the right.
-    if(s.street.kind>=39)continue
+    if(s.street.kind>39)continue
     const right=(z-s.z)*s.dx-(x-s.x)*s.dz>0
     const edge=s.street.width/2+(s.street.flags&(right?16:8)?1.95:0)
     if(line([x,z],[s.x,s.z],[s.x+s.dx*s.length,s.z+s.dz*s.length])<edge+half)return true
   }
   return false
 }
-const free=(x,z)=>graph.nearby(x,z,3.2).every(e=>graph.project(e,x,z).distance>=3)&&
+// The hedge ends at the abutments of the bridge over the Alb.
+const free=(x,z)=>!riverBridgeAt(x,z,1.5)&&graph.nearby(x,z,3.2).every(e=>graph.project(e,x,z).distance>=3)&&
   signals.every(s=>Math.hypot(s.x-x,s.z-z)>.7)&&
   outlines.every(o=>!inside([x,z],o)&&path([x,z],o,true)>half+.2)&&trackWalls.every(w=>path([x,z],w)>half+.2)&&
   !onStreet(x,z)&&!built(x,z)
