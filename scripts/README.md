@@ -67,7 +67,7 @@ node scripts/build-nordstadt-trees.mjs raw-data/nordstadt.json
 
 `build-roads.py` lässt Zäune und Mauern bis 7,1 m neben einem Gleis weg. `build-waldstadt-line.mjs` ergänzt sie zwischen Europäischer Schule und Hauptfriedhof aus OSM, darunter die 30 cm hohen Lärmschutzwände in der Kurve vor der Glogauer Straße. Masten fehlen in OSM. Sie sind auf etwa einen halben Meter genau aus dem Luftbild DOP20 abgelesen (LGL Baden-Württemberg, dl-de/by-2-0). Wo Bäume einen Mast verdecken, ist er geschätzt. Die Fahrlinie schneidet die enge Wendeschleife um bis zu 1,5 m. Dort hält der Import 2,6 m Abstand zur Fahrlinie und rückt Zäune nach innen.
 
-Hohe Hecken stehen als Abstände zur Gleismitte in `build-waldstadt-line.mjs`. Die Hecke vor der Osteroder Straße folgt OSM (Gebüsch 667949648), die Hecken zwischen Glogauer Straße und Fächerbad dem Luftbild. Ihre Höhen sind geschätzt. An der Osteroder Straße steht hinter dem südlichen Bahnsteig eine Mauer (1599266754, 667949651 und 667949650). Ihre Höhe ist geschätzt.
+Hohe Hecken stehen als Abstände zur Gleismitte in `build-waldstadt-line.mjs`. Die Hecke vor der Osteroder Straße folgt OSM (Gebüsch 667949648), die Hecken zwischen Glogauer Straße und Fächerbad und die Hecken und Sträucher von dort bis zum Hirtenweg dem Luftbild. Ihre Höhen sind geschätzt. An der Osteroder Straße steht hinter dem südlichen Bahnsteig eine Mauer (1599266754, 667949651 und 667949650). Ihre Höhe ist geschätzt.
 
 OSM und Luftbild zeigen an den Haltestellen Fächerbad bis Waldstadt Zentrum noch die alten, kurzen Bahnsteige. Die neuen sind seit dem 23.11.2026 in Betrieb. Ihre Länge, Breite und Höhe und die Art der Übergänge stammen aus dem [Planfeststellungsbeschluss vom 28.2.2022](https://rp.baden-wuerttemberg.de/fileadmin/RP-Internet/Karlsruhe/Abteilung_1/Referat_17/_DocumentLibraries/Planfeststellungsbeschluesse/Haltestellen_Waldstadt/Planfeststellungsbeschluss_2022-02-28.pdf). Die Lagepläne dazu lagen nicht vor. Die genaue Lage der Bahnsteige, Übergänge, Gehweganschlüsse und des Geländers am Einkaufszentrum ist deshalb geschätzt. Die Masten rückt der Import dort an die Hinterkante. Prüfe diesen Abschnitt, sobald OSM den neuen Stand enthält.
 
@@ -90,6 +90,27 @@ node scripts/build-wall-anchors.mjs
 node scripts/build-karl-wilhelm-platz.mjs raw-data/karl-wilhelm-platz.json
 node scripts/build-waldstadt-trees.mjs raw-data/waldstadt-trees.json raw-data/hauptfriedhof-trees.json raw-data/kapellenstrasse-trees.json
 ```
+
+### Alter Friedhof und Bernhardusplatz
+
+`build-alter-friedhof.mjs` übernimmt die Mauern um den Alten Friedhof aus OSM und schreibt `src/data/alter-friedhof.json`. Den Mauern 70581321 und 902646334 fehlen dort Höhe und Material, sie sind auf 2,2 m geschätzt. Die Mauer an der Kapellenstraße und am westlichen Weg fehlt in OSM. Ihre Lage stammt aus dem Luftbild DOP20, Höhe und Öffnungen sind geschätzt.
+
+`build-bernhardusplatz.mjs` verbindet OSM mit dem Plan der Stadt für den [neuen Bernhardusplatz](https://www.karlsruhe.de/themen/bernhardusplatz) und schreibt `src/data/bernhardusplatz.json`. Vor der Schule führen neun Stufen auf eine 1,35 m hohe Fläche, vor der Kirche zehn Stufen auf 1,5 m. Die Höhen sind aus der Stufenzahl mit 15 cm je Stufe gerechnet. Brunnen, Bänke und Fahrradständer fehlen in OSM, ihre Lage ist geschätzt. Prüfe den Platz, sobald OSM den fertigen Umbau enthält.
+
+Die Abfragen sind vom 2.1.2027.
+
+```sh
+curl -fLsS https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:json][timeout:50][bbox:49.0035,8.4115,49.0078,8.4210];(way["barrier"="wall"];way["highway"~"footway|path"];way(id:4077789,4077790););out tags geom;' -o raw-data/alter-friedhof.json
+curl -fLsS https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:json][timeout:50][bbox:49.0079,8.4163,49.0098,8.4205];(way["landuse"~"grass|flowerbed"];way["area:highway"];way["highway"="pedestrian"]["area"="yes"];way["barrier"="retaining_wall"];way(id:1497031005,160453545,90035261);node["natural"="tree"];);out tags geom;' -o raw-data/bernhardusplatz.json
+node scripts/build-alter-friedhof.mjs raw-data/alter-friedhof.json
+node scripts/build-bernhardusplatz.mjs raw-data/bernhardusplatz.json
+```
+
+### Gebäude am Ettlinger Tor
+
+`node scripts/build-landmark-shells.mjs` holt die Hüllen des Badischen Staatstheaters und des Einkaufszentrums Ettlinger Tor aus `src/data/city-data.json` nach `src/data/landmark-shells.json`. Wände und Dächer behalten so die vermessene Form. Die Fassaden in `src/world/buildings/staatstheater.js` und `ettlinger-tor.js` sind nach Fotos gestaltet. Das Theater zeigt den Zustand vor dem Umbau.
+
+Die Baustelle des Landratsamts steht in `src/world/buildings/landratsamt.js`. Bauhöhe, Gerüste, Kräne und Zaun sind nach Presseberichten geschätzt. Prüfe sie, wenn der Bau fertig ist.
 
 ### Baumstandorte in der Innenstadt
 

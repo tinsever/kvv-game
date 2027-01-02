@@ -53,14 +53,28 @@ function decodeSurface(bytes){
   return grid
 }
 
-// The DGM around the two tunnel mouths of Kriegsstraße at Karlstor dips where
-// ramp and tunnel meet. The street and the green strip are level there, and
-// the ramps themselves come from road-tunnels-profile.js.
-function karlstorGround(grid,ix,iz){
-  if(ix<-2||ix>-1||iz!==-2)return
-  for(let k=0;k<grid.length;k++){
-    const i=k%plane,x=ix*size+2*(i%n),z=iz*size+2*Math.floor(i/n)
-    if(x>-232&&x<-150&&z>-256&&z<-222)grid[k]=0
+// Places where the squares are level but the DGM is not, as west, east, north
+// and south edge. At Karlstor it dips where ramp and tunnel meet, and the ramps
+// themselves come from road-tunnels-profile.js. At the other places the survey
+// dates from the construction pits of the underground stations or looks down
+// the stairwells, which station-tunnel-entrances.js draws.
+const levelGround=[
+  [-230,-152,-254,-224],   // Karlstor
+  [1422,1464,-642,-614],   // Durlacher Tor: escalators on the square
+  [1360,1380,-674,-636],   // Durlacher Tor: stairs to the north-west
+  [1402,1428,-596,-584],   // Durlacher Tor: stairs to the south
+  [1302,1346,-618,-588],   // Durlacher Tor: stairs to the west
+  [820,844,-664,-648],     // Kronenplatz
+  [340,356,-212,-184]      // Ettlinger Tor: stairs at the building site
+]
+function levelSquares(grid,ix,iz){
+  const x0=ix*size,z0=iz*size
+  for(const [west,east,north,south] of levelGround){
+    if(east<x0||west>x0+size||south<z0||north>z0+size)continue
+    for(let k=0;k<grid.length;k++){
+      const i=k%plane,x=x0+2*(i%n),z=z0+2*Math.floor(i/n)
+      if(x>=west&&x<=east&&z>=north&&z<=south)grid[k]=0
+    }
   }
 }
 
@@ -113,7 +127,7 @@ export function reliefTile(ix,iz){
     if(ix===56&&iz>=145&&iz<=147)wildbadGround(grid,ix,iz,n)
     durlachGround(grid,ix,iz,n)
     poststrasseGround(grid,ix,iz,n)
-    karlstorGround(grid,ix,iz)
+    levelSquares(grid,ix,iz)
     if(cache.size>=100)cache.delete(cache.keys().next().value)
     cache.set(key,grid=levelStreets(grid,ix,iz))
   }

@@ -96,7 +96,11 @@ const ettlingenBuses=[
   const dx=.891,dz=.454,across=side*3.85
   return {...bus,front:[724.6+along*dx-across*dz,7214.7+along*dz+across*dx],dx:side*dx,dz:side*dz}
 })
-export const waitingBuses=[waitingBus,...ettlingenBuses,...turmbergBuses]
+// The bus of line 71 waits at its first stop beside Bernhardusplatz. Line and
+// destination are from OSM route relation 2272722, 2027-01-02, the place from
+// stop position 7057899966 and a bus in the aerial photo DOP20.
+export const bernhardusBus={front:[1467.9,-659.3],dx:-.866,dz:.5,sign:['71','AM','ZINKEN']}
+export const waitingBuses=[waitingBus,...ettlingenBuses,...turmbergBuses,bernhardusBus]
 
 const climb=(d,ramp)=>{
   const [from,to]=ramp.length?ramp:[0,ramp]

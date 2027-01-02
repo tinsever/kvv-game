@@ -80,7 +80,7 @@ export function karlWilhelmPlatz({b,ix,iz,drop}){
 }
 
 // A parked bicycle leaning against its hoop.
-function bicycle(b,q,color){
+export function bicycle(b,q,color){
   const s=.2,wheel=(a)=>{
     const ring=Array.from({length:11},(_,i)=>q(a+.33*Math.cos(i*Math.PI/5),.34+.33*Math.sin(i*Math.PI/5),s))
     for(let i=1;i<ring.length;i++)b.bar(ring[i-1],ring[i],.016,0x26292a,S.rubber,3)

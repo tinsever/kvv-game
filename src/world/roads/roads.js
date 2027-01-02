@@ -3,7 +3,7 @@ import { reader } from './roads-reader.js'
 import data from '../../data/roads-data.json' with {type:'json'}
 import { Batch, S, random } from '../../rendering/geometry.js'
 import { Details } from '../scenery-atlas.js'
-import { roadsideObject, streetCrossing, woodland, barrier, verge, parkTrees, kuehlerKrugTrees } from './roads-objects.js'
+import { roadsideObject, streetCrossing, woodland, barrier, verge, parkTrees, kuehlerKrugTrees, tree } from './roads-objects.js'
 import { retainingWalls } from '../tunnels/retaining-walls.js'
 import { addTrackWalls } from './track-walls.js'
 import { addTrackHedges } from './track-hedges.js'
@@ -26,6 +26,8 @@ import { addKaiserstrasse } from './kaiserstrasse.js'
 import { junctionGround,insideJunction,fitStreetRails,streetRailCross,findCrossings,stoneStreet,endAtFrontage,widenForRails } from './street-rail-road.js'
 import { outsideRoads } from './road-mouths.js'
 import { waldstadtTrackside } from './waldstadt-trackside.js'
+import { cemeteryWalls,isCemeteryWall } from './alter-friedhof.js'
+import { bernhardusplatz } from './bernhardusplatz.js'
 import { karlWilhelmPlatz } from './karl-wilhelm-platz.js'
 import { slantedCrossingSurfaces } from './slanted-crossings.js'
 import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
@@ -379,7 +381,7 @@ function road(ctx,kind,width,flags,points) {
   else if(elevated)addRoadDeck(ctx,kind,width,flags,points,at)
   addHirschApproach(ctx,points,width,flags,kind,elevated,at)
   if(kind>STREAM){
-    barrier(ctx,kind,width,points,at)
+    if(!isCemeteryWall(ctx,kind,points))barrier(ctx,kind,width,points,at)
     return
   }
   if(kind===STREAM){
@@ -497,6 +499,8 @@ export function buildRoadTile(ix,iz,mat) {
   for(const mark of ctx.crossings?.values()||[])streetCrossing(ctx,mark)
   waldstadtTrackside(ctx,frames)
   karlWilhelmPlatz(ctx)
+  cemeteryWalls(ctx)
+  bernhardusplatz(ctx,tree)
   slantedCrossingSurfaces(ctx)
   junctionGround(ctx,asphalt,S.asphalt)
   medianObjects(ctx)
