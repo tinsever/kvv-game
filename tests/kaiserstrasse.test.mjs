@@ -1,6 +1,7 @@
 import {Raycaster,Vector3} from 'three'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {replacedTree} from '../src/world/roads/bernhardusplatz.js'
 import {Track,lines,route} from '../src/simulation/simulation.js'
 import {TrafficFlow,pointAt} from '../src/world/traffic/traffic-motion.js'
 import {laneSurface,projectLane,streetTrackLanes,waitingBus} from '../src/world/traffic/street-tracks.js'
@@ -173,7 +174,8 @@ test('the registered inner-city trees clear rails, roads, each other and older t
     assert.ok(!nordstadt[key]&&roads[key])
     const [ix,iz]=key.split(',').map(Number),d=new Details()
     parkTrees({ix,iz,d,b:new Batch(),r:()=>assert.fail('Changed the road tile random sequence')})
-    assert.equal(d.crowns.length,7*points.length)
+    // Bernhardusplatz has new trees of its own.
+    assert.equal(d.crowns.length,7*points.filter(([u,v])=>!replacedTree(ix*192+u/10,iz*192+v/10)).length)
     const older=[],streets=[]
     for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){
       // Older trees stand where the register has them, or not at all where

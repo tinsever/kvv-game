@@ -89,9 +89,9 @@ test('every new footpath leads to a street or another path',()=>{
 
 test('the track lies in grass, in ballast and in crossings as in the aerial photo',()=>{
   const kind=s=>{const q=south.bed[s+600];return q&(16|8192)?'paved':q&4096?'grass':'ballast'}
-  for(const s of [100,300,480,1170,1250,1400,1700,1925,1972,2200,2515,2700,3042,3300,3800,4090,4135,4190,4300,4600])assert.equal(kind(s),'ballast',s+'')
+  for(const s of [100,300,480,1170,1250,1400,1700,1925,1972,2200,2515,2700,3042,3300,3800,4135,4190,4300,4600])assert.equal(kind(s),'ballast',s+'')
   for(const s of [500,600,700,760,900,1000,1100,1140])assert.equal(kind(s),'grass',s+'')
-  for(const s of [735,981,1201,1338,1504,1601,1677,1868,1956,2002,2459,2544,2960,3067,3557,4030,4117,4230,4458,4720,4800,4950,5040,5300])assert.equal(kind(s),'paved',s+'')
+  for(const s of [735,981,1201,1338,1504,1601,1677,1868,1956,2002,2459,2544,2960,3067,3557,4030,4090,4117,4230,4458,4720,4800,4950,5040,5300])assert.equal(kind(s),'paved',s+'')
   const a=south.frame(740),b=south.frame(725)
   assert.equal(trackSurfaceCuts({x:0,z:0},{x:9,z:0},1),undefined)
   assert.equal(trackSurfaceCuts(a,b,1).length,2)

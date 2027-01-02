@@ -6,6 +6,7 @@ import line from '../src/data/waldstadt-line.json' with {type:'json'}
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {surfaceAt} from '../src/network/city-street-rails.js'
 import {buildEttlingerTor,ettlingerTorTile} from '../src/world/buildings/ettlinger-tor.js'
+import {buildKPunkt,kPunktOutline,kPunktTile} from '../src/world/buildings/k-punkt.js'
 import {buildLandratsamt,fence,footprint,landratsamtTile} from '../src/world/buildings/landratsamt.js'
 import {shellFaces,shellNames,shellTile} from '../src/world/buildings/landmark-shell.js'
 import {buildStaatstheater,staatstheaterTile} from '../src/world/buildings/staatstheater.js'
@@ -75,7 +76,7 @@ test('Hedges between Hirtenweg and Fächerbad leave room for the trams',()=>{
 })
 
 for(const [name,build,onTile,budget] of [['Landratsamt',buildLandratsamt,landratsamtTile,90000],
-  ['Staatstheater',buildStaatstheater,staatstheaterTile,30000],['Ettlinger Tor',buildEttlingerTor,ettlingerTorTile,30000]])
+  ['Staatstheater',buildStaatstheater,staatstheaterTile,30000],['Ettlinger Tor',buildEttlingerTor,ettlingerTorTile,30000],['K-Punkt',buildKPunkt,kPunktTile,5000]])
   test(name+' is one mesh of moderate size on its own tile',()=>{
     const root=build({main:new MeshBasicMaterial()})
     assert.equal(root.children.length,1)
@@ -103,4 +104,15 @@ test('The surveyed shells have walls down to the ground and roofs facing up',()=
     else assert.ok(Math.abs(f.out[1])<.05)
     assert.ok(faces.some(f=>f.low===0)&&faces.some(f=>f.high>20))
   }
+})
+
+test('The pavilion K. keeps its mapped outline and height beside the tracks',()=>{
+  // Corners of OSM way 43336817.
+  for(const [x,z] of [[459.5,-206.9],[458.7,-195.8],[437.6,-197.2],[422.7,-200]])
+    assert.ok(kPunktOutline.some(p=>Math.hypot(p[0]-x,p[1]-z)<.5),x+' '+z)
+  for(const p of kPunktOutline)assert.ok(railDistance(...p)>4)
+  const mesh=buildKPunkt({main:new MeshBasicMaterial()}).children[0]
+  mesh.geometry.computeBoundingBox()
+  const {min,max}=mesh.geometry.boundingBox
+  assert.ok(min.y>=0&&max.y>14&&max.y<17)
 })

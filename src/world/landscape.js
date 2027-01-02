@@ -21,6 +21,7 @@ import { buildKaiserplatz,kaiserplatzTile } from './kaiserplatz.js'
 import { buildLandratsamt,landratsamtTile } from './buildings/landratsamt.js'
 import { buildStaatstheater,staatstheaterTile } from './buildings/staatstheater.js'
 import { buildEttlingerTor,ettlingerTorTile } from './buildings/ettlinger-tor.js'
+import { buildKPunkt,kPunktTile } from './buildings/k-punkt.js'
 
 const size=192
 // Tiles show within the viewing distance. Start building them this much earlier.
@@ -97,7 +98,8 @@ function* tileSteps(ix,iz,mat){
 }
 
 // Landmarks with façades of their own replace the surveyed building.
-const suppressLandmark=o=>o.style===5&&(staatstheaterTile(o.ix,o.iz)&&o.seed===78||ettlingerTorTile(o.ix,o.iz)&&o.seed===130)
+const suppressLandmark=o=>o.style===5&&(staatstheaterTile(o.ix,o.iz)&&o.seed===78||ettlingerTorTile(o.ix,o.iz)&&o.seed===130)||
+  o.style===3&&kPunktTile(o.ix,o.iz)&&o.seed===81
 
 function* buildTile(root,ix,iz,mat){
   if(hasRoadTile(ix,iz))root.add(buildRoadTile(ix,iz,mat))
@@ -112,7 +114,7 @@ function* buildTile(root,ix,iz,mat){
     (o.ix===0&&o.iz===5&&((o.style===12&&[116,180,100,23,34,122,99].includes(o.seed))||
       (o.style===9&&o.seed===61)))
   const taken=[]
-  const replace=hub||ix===24&&iz===1||entrances||tramBuildingTile(ix,iz)||staatstheaterTile(ix,iz)||ettlingerTorTile(ix,iz)
+  const replace=hub||ix===24&&iz===1||entrances||tramBuildingTile(ix,iz)||staatstheaterTile(ix,iz)||ettlingerTorTile(ix,iz)||kPunktTile(ix,iz)
   const local=hasCityTile(ix,iz)?buildCityTile(ix,iz,mat,o=>{
     taken.push([o.x-ix*size,o.z-iz*size,8])
     return replace&&suppress(o)
@@ -140,10 +142,11 @@ function* buildTile(root,ix,iz,mat){
   const landratsamt=landratsamtTile(ix,iz)?buildLandratsamt(mat):null
   const theatre=staatstheaterTile(ix,iz)?buildStaatstheater(mat):null
   const centre=ettlingerTorTile(ix,iz)?buildEttlingerTor(mat):null
+  const pavilion=kPunktTile(ix,iz)?buildKPunkt(mat):null
   if(station)root.add(station)
   if(forbach)root.add(forbach)
   if(church)root.add(church)
-  for(const landmark of [kaiserplatz,landratsamt,theatre,centre])if(landmark)root.add(landmark)
+  for(const landmark of [kaiserplatz,landratsamt,theatre,centre,pavilion])if(landmark)root.add(landmark)
   for(const block of [local,outside]){
     if(!block)continue
     block.position.y=11.295
@@ -151,7 +154,7 @@ function* buildTile(root,ix,iz,mat){
   }
   root.userData.city=local?.userData.buildings||0
   root.userData.region=region.length
-  root.userData.blocks=[local,outside,station,forbach,church,kaiserplatz,landratsamt,theatre,centre].filter(Boolean)
+  root.userData.blocks=[local,outside,station,forbach,church,kaiserplatz,landratsamt,theatre,centre,pavilion].filter(Boolean)
   const items=[]
   for(const block of root.userData.blocks)fadeBuildings(block,mat,items)
   root.userData.buildingItems=items

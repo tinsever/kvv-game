@@ -110,6 +110,8 @@ node scripts/build-bernhardusplatz.mjs raw-data/bernhardusplatz.json
 
 `node scripts/build-landmark-shells.mjs` holt die Hüllen des Badischen Staatstheaters und des Einkaufszentrums Ettlinger Tor aus `src/data/city-data.json` nach `src/data/landmark-shells.json`. Wände und Dächer behalten so die vermessene Form. Die Fassaden in `src/world/buildings/staatstheater.js` und `ettlinger-tor.js` sind nach Fotos gestaltet. Das Theater zeigt den Zustand vor dem Umbau.
 
+Der Infopavillon „K.“ vor dem Theater steht in `src/world/buildings/k-punkt.js`. Grundriss und Höhen stammen aus OSM (43336817 und seine Gebäudeteile), Fassade und Schilder sind nach Fotos gestaltet.
+
 Die Baustelle des Landratsamts steht in `src/world/buildings/landratsamt.js`. Bauhöhe, Gerüste, Kräne und Zaun sind nach Presseberichten geschätzt. Prüfe sie, wenn der Bau fertig ist.
 
 ### Baumstandorte in der Innenstadt
