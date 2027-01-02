@@ -83,3 +83,20 @@ test('lines 2 and 3 run on two tracks over asphalt at Durlacher Tor',()=>{
     assert.ok(asphalt>20&&lawn>60,`${asphalt} ${lawn}`)
   }
 })
+
+test('the track of line 4 lies level in the road from Durlacher Tor past Hauptfriedhof',()=>{
+  for(const reverse of [false,true]){
+    const track=new Track(route(lines.findIndex(l=>l.id==='4'),reverse))
+    const at=id=>track.route.stops.find(s=>s.id===id).pos,way=reverse?-1:1
+    // From the crossing behind the junction at Hauptfriedhof to Durlacher Tor.
+    const [from,to]=[at('k402')-way*190,at('k3')-way*90].sort((a,b)=>a-b)
+    for(let s=from;s<=to;s++){
+      const f=track.frame(s),paving=track.height(s)+.041
+      assert.ok(track.bed[Math.round(s)+600]&(f.x>1436&&f.x<1483?4096:STREET),`${s} ${f.x},${f.z}`)
+      for(const u of [0,-2*f.offset]){
+        const road=11.334-roadDrop(f.x+u*f.c,f.z+u*f.b)
+        assert.ok(Math.abs(paving-road)<.06,`${s}: ${(paving-road).toFixed(3)}`)
+      }
+    }
+  }
+})

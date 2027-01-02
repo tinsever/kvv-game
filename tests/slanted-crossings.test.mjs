@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {crossingRise,slantedCrossings,slantedCrossingAt} from '../src/network/slanted-crossings.js'
 import {slantedCrossingSurfaces} from '../src/world/roads/slanted-crossings.js'
 import {surfaceAt} from '../src/network/city-street-rails.js'
+import {streetNear} from '../src/network/street-rails.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {railElevation} from '../src/track/gradients.js'
 import {reliefDrop,roadDrop} from '../src/world/terrain/relief.js'
@@ -47,8 +48,9 @@ for(const crossing of slantedCrossings)test(crossing.name+': the paving follows 
     const top=Math.max(...close.map(p=>p[1]))
     assert.ok(Math.abs(top-.241-rail)<.03,`paving ${top-rail} at ${x},${z}`)
     assert.ok(Math.abs(.034-roadDrop(x,z)-.241-rail)<.03,`road at ${x},${z}`)
-    // The track bed keeps the surveyed ground.
-    assert.ok(-reliefDrop(x,z)<rail+.1)
+    // The track bed keeps the surveyed ground, except beside track level with
+    // the road.
+    if(!(streetNear(x,z)?.distance<24))assert.ok(-reliefDrop(x,z)<rail+.1)
   }
   assert.ok(on>20)
   // At either end the surface has come down to the road.

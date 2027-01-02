@@ -59,28 +59,28 @@ function levelStreets(grid,ix,iz){
   let result=grid
   for(let z=0;z<n;z++)for(let x=0;x<n;x++){
     const street=streetGround(ix*size+2*x,iz*size+2*z)
-    // At a slanted crossing only the road rises to the rails, not the ground.
-    const crossing=!street&&slantedGround(ix*size+2*x,iz*size+2*z)
-    if(crossing){
-      // Most squares have a single field for the ground and the roads.
-      if(result.length===plane){
-        const both=new Float32Array(2*plane)
-        both.set(result);both.set(result,plane)
-        result=both
-      }else if(result===grid)result=Float32Array.from(grid)
-      const k=z*n+x+plane
-      result[k]+=(crossing.drop/.05-result[k])*crossing.share
-    }
-    if(!street)continue
-    if(result===grid)result=Float32Array.from(grid)
     const i=z*n+x
-    // The third field holds bridges above the street. The second follows the
-    // underpass below Durlacher Tor, where the street itself stays level.
-    const level=Math.abs(street.drop-result[i]*.05)<.6
-    for(let k=i;k<Math.min(result.length,2*plane);k+=plane){
-      const change=street.drop-result[k]*.05
-      if(Math.abs(change)<.6||level&&change<0)result[k]+=change/.05*street.share
+    if(street){
+      if(result===grid)result=Float32Array.from(grid)
+      // The third field holds bridges above the street. The second follows the
+      // underpass below Durlacher Tor, where the street itself stays level.
+      const level=Math.abs(street.drop-result[i]*.05)<.6
+      for(let k=i;k<Math.min(result.length,2*plane);k+=plane){
+        const change=street.drop-result[k]*.05
+        if(Math.abs(change)<.6||level&&change<0)result[k]+=change/.05*street.share
+      }
+      if(street.share===1)continue
     }
+    // At a slanted crossing only the road rises to the rails, not the ground.
+    const crossing=slantedGround(ix*size+2*x,iz*size+2*z)
+    if(!crossing)continue
+    // Most squares have a single field for the ground and the roads.
+    if(result.length===plane){
+      const both=new Float32Array(2*plane)
+      both.set(result);both.set(result,plane)
+      result=both
+    }else if(result===grid)result=Float32Array.from(grid)
+    result[i+plane]+=(crossing.drop/.05-result[i+plane])*crossing.share
   }
   return result
 }
