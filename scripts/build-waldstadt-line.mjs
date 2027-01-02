@@ -97,7 +97,7 @@ const paths=[
   [3,3640.7,-2372.6,3634.2,-2373.8]
 ]
 
-const services=[false,true].map(back=>new Track(route(lines.findIndex(l=>l.id==='4'),back)))
+const services=[true,false].map(back=>new Track(route(lines.findIndex(l=>l.id==='4'),back)))
 const routes=services.map(catenaryRoute),track=services[0]
 const halts=['k3012','k411','k3017','k409','k408','k407','k406','k405','k404','k403','k402'].map(id=>track.route.stops.find(s=>s.id===id))
 const from=-95,to=halts.at(-1).pos+75

@@ -91,7 +91,7 @@ const sections=[
 export function surfaceAt(x,z,flags){
   flags=slantedSurface(x,z,waldstadtSurface(x,z,flags))
   const street=(!flags||flags&1)&&streetSurface(x,z)
-  if(street)return flags&~(16|4096|8192)|street
+  if(street)return street&4096&&flags&8192?flags&~(16|4096):flags&~(16|4096|8192)|street
   if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-297||z>22)return flags
   const part=sections.find(([a,b,c,d])=>x>=a&&x<b&&z>=c&&z<d)
   return part?flags&~(16|4096)|part[4]:flags

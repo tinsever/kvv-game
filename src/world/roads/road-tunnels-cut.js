@@ -48,7 +48,8 @@ export function roadTunnelCut(grid,origin,n,cut){
   for(const record of crossings){
     const {rows,approaches,height,enclosed,ends}=crossingProfile(record)
     if(enclosed||record.pavementOf||record.hall)continue
-    for(let i=1;i<rows.length;i++)
+    // Behind an open ramp the ground above the tunnel stays closed.
+    if(!ends.some(link=>link?.ramp))for(let i=1;i<rows.length;i++)
       section(rows[i-1],rows[i],record.left,record.right,height+.016)
     for(const [end,path]of approaches.entries()){
       // The approach normal points away from the tunnel at either end.

@@ -243,7 +243,7 @@ test('A missed stop can be recovered in a line service',()=>{
 
 test('Express trains keep the platforms but skip calls in line mode',()=>{
   const skipped={
-    '3':['k309'],'4':['k80'],'18':['k9','k10'],S4:['k1510'],
+    '3':['k309'],'18':['k9','k10'],S4:['k1510'],
     S12:['k1206','k1207','k1208','k1209','k1210','08215:1220','08215:1237'],S52:['k1700']
   }
   for(const [key,ids] of Object.entries(skipped))for(const back of [false,true]){

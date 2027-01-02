@@ -36,7 +36,8 @@ test('the eastern route is paved from Durlacher Tor to the junction before Posts
     for(let s=a;s<=b;s++){
       const f=track.frame(s)
       // The curve at Poststraße belongs to another change.
-      if(f.x>410)assert.ok(track.bed[s+600]&16,(reverse?'back ':'out ')+s)
+      // The platform at Durlacher Tor has a lawn.
+      if(f.x>410)assert.ok(track.bed[s+600]&(f.x>1436&&f.x<1483?16|4096:16),(reverse?'back ':'out ')+s)
     }
   }
 })
@@ -58,8 +59,6 @@ test('Kriegsstraße and Ludwig-Erhard-Allee run in a lawn with paved crossings',
   const track=service('5',true)
   for(let s=at(track,'k61e').pos+45;s<at(track,'k623').pos+90;s+=5){
     const f=track.frame(s)
-    // The junction at Mendelssohnplatz has its own supports.
-    if(f.x>820&&f.x<975)continue
     assert.ok(pairs.some(o=>o.drops.some(p=>Math.hypot(p.x-f.x,p.z-f.z)<34)),'gap at '+s)
   }
 })
@@ -159,4 +158,14 @@ test('a long span changes its surface exactly at a narrow crossing',()=>{
   assert.deepEqual(surfaces,[4096,0,4096])
   assert.deepEqual(surfaceCuts({x:0,z:0},{x:9,z:0},1),[0,1])
   assert.deepEqual(surfaceCuts(p,q,8193),[0,1])
+})
+
+test('all four platforms at Rüppurrer Tor have a fence with solid panels',()=>{
+  for(const line of ['3','5']){
+    const track=service(line),{left,right}=stationProfiles(track,at(track,'k85'))
+    for(const p of [left,right]){
+      assert.ok(p.panels&&!p.rail)
+      assert.ok(p.fences.reduce((sum,[a,b])=>sum+b-a,0)>55)
+    }
+  }
 })

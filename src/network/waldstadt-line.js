@@ -40,20 +40,33 @@ const loop=[[3007.1,-1563.2,S],[3006.1,-1559.6,S],[3004.8,-1555.9,S],[3003,-1551
 // street rails (street-rails.json), for the lines 2 and 3. OSM has the plain
 // track here; the photo shows lawn between two stretches of asphalt.
 const kapellen=[
-  [1016.3,-292.6,S],[1021.2,-296.3,S],[1025.3,-300.9,S],[1028.5,-306.1,S],[1029.9,-308.9,G],[1032,-314.6,G],[1033.8,-320.4,G],[1035.5,-326.1,G],[1037.3,-331.8,G],
-  [1039.3,-337.3,G],[1041.7,-342.6,G],[1044.5,-347.6,G],[1050.2,-355.3,G],[1057,-362.2,G],[1064.5,-368.5,G],
-  [1072.5,-374.4,G],[1076.5,-377.3,S],[1084.7,-383,S],[1093,-388.7,S],[1109.5,-399.9,L],[1134.2,-416.9,L],[1151.1,-428.5,0]
+  [1016.3,-292.6,L],[1021.2,-296.3,L],[1025.3,-300.9,L],[1028.5,-306.1,L],[1029.9,-308.9,M],[1032,-314.6,M],[1033.8,-320.4,M],[1035.5,-326.1,M],[1037.3,-331.8,M],
+  [1039.3,-337.3,M],[1041.7,-342.6,M],[1044.5,-347.6,M],[1050.2,-355.3,M],[1057,-362.2,M],[1064.5,-368.5,M],
+  [1072.5,-374.4,M],[1076.5,-377.3,L],[1084.7,-383,L],[1093,-388.7,L],[1109.5,-399.9,L],[1134.2,-416.9,L],[1151.1,-428.5,0]
 ]
 // The platform of lines 4 and 5 at Durlacher Tor, between the junction and
 // Karl-Wilhelm-Straße.
 const tor=[[1422.8,-644.6,L],[1436,-652.2,M],[1483,-679.1,L],[1501,-689.4,L],[1532.1,-707.3,0]]
+// Kriegsstraße from the junction at Karlstor to the one at Kapellenstraße.
+// Lawn between the junctions, closed asphalt in them.
+const kriegs=[
+  [-234.3,-241.0,L],[-217.6,-241.1,M],[-163.0,-241.2,M],[-51.1,-241.9,M],[-7.1,-242.0,M],[68.8,-242.4,M],
+  [80.8,-242.4,M],[90.8,-242.2,M],[99.9,-242.0,M],[108.4,-241.8,L],[118.9,-241.2,L],[143.3,-239.8,M],
+  [186.7,-237.3,M],[197.7,-236.8,M],[207.6,-236.6,M],[249.6,-236.0,M],[327.5,-235.5,M],[356.6,-235.2,L],
+  [398.6,-234.5,M],[425.6,-234.1,M],[442.6,-234.1,M],[465.6,-234.5,M],[486.6,-235.1,M],[505.5,-236.1,M],
+  [531.5,-237.8,M],[553.4,-239.7,M],[572.3,-241.6,M],[585.2,-243.1,M],[603.0,-245.5,M],[615.9,-247.3,M],
+  [627.7,-249.1,M],[669.2,-255.8,M],[711.7,-263.0,M],[814.4,-279.9,M],[838.5,-283.8,L],[845.9,-285.0,L],
+  [874.6,-289.9,L],[891.5,-292.0,L],[901.5,-292.7,L],[911.5,-293.2,L],[915.5,-293.3,L],[926.0,-293.3,M],
+  [937.5,-293.0,M],[950.6,-292.2,M],[963.6,-291.0,M],[976.6,-289.6,L],[984.5,-288.5,L],[992.5,-287.3,L],
+  [1000.4,-285.9,L],[1007.3,-284.4,L],[1013.2,-283.0,L],[1020.0,-281.1,L],[1026.7,-279.0,L],[1036.2,-275.9,0]
+]
 const reach=4.2
 const pieces=(path,reach)=>path.slice(1).flatMap(([u,v],i)=>{
   const [x,z,surface]=path[i],len=Math.hypot(u-x,v-z)
   return surface?[{x,z,dx:(u-x)/len,dz:(v-z)/len,len,surface,reach}]:[]
 })
-const spans=[...pieces(axis,reach),...pieces(loop,1),...pieces(kapellen,reach),...pieces(tor,reach)]
-const boxes=[axis,kapellen,tor].map(path=>[0,1].flatMap(i=>{
+const spans=[...pieces(axis,reach),...pieces(loop,1),...pieces(kapellen,reach),...pieces(tor,reach),...pieces(kriegs,reach)]
+const boxes=[axis,kapellen,tor,kriegs].map(path=>[0,1].flatMap(i=>{
   const all=path.map(p=>p[i])
   return [Math.min(...all)-reach,Math.max(...all)+reach]
 }))
@@ -78,7 +91,7 @@ export function waldstadtSurface(x,z,flags){
   if(surface===X)return flags&~P
   if(surface===P)return flags&~G|P
   if(surface===S||surface===L)return flags&P?flags:flags&~G|S
-  if(surface===M)return flags&~(P|16)|G
+  if(surface===M)return flags&P?flags&~(16|G):flags&~16|G
   return surface&&!(flags&(P|16))?flags|G:flags
 }
 // Where a straight span of track changes its surface, as fractions of its

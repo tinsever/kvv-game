@@ -25,6 +25,8 @@ function index(span){
 }
 // Stretches without a surface in OSM, see waldstadt-line.js.
 for(const {x,z,dx,dz,len,lawn} of levelSpans)index({x,z,dx,dz,len,lawn,sett:false,road:false,reach})
+// At a platform the lawn reaches closer to the road than the tags tell.
+const inLawn=({x,z,dx,dz,len})=>streetNear(x+dx*len/2,z+dz*len/2)?.lawn
 for(const [,kind,...path] of data.ways){
   let x=0,z=0
   for(let i=0;i<path.length;i+=2){
@@ -32,7 +34,7 @@ for(const [,kind,...path] of data.ways){
     if(i){
       const len=Math.hypot(u-x,v-z)
       const span={x,z,dx:(u-x)/len,dz:(v-z)/len,len,sett:(kind&3)===2,road:!!(kind&CARRIAGEWAY),reach:kind&RAIL?own:reach}
-      if(kind&JUNCTION)junctionRails.push(span)
+      if(kind&JUNCTION&&!inLawn(span))junctionRails.push(span)
       const area=railRoadArea
       if(span.road){
         area.minX=Math.min(area.minX,x,u);area.maxX=Math.max(area.maxX,x,u)

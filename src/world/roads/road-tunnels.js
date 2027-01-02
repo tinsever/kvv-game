@@ -8,8 +8,13 @@ import { tileCrossings,crossingProfile } from './road-tunnels-profile.js'
 import { buildHall } from './schwarzwald-underpass.js'
 import { wallOpenings } from './underpass-stairs-layout.js'
 import { addStairwell } from './underpass-stairs.js'
+import { barPanel } from '../../stations/platform-fence.js'
 
 const soil=0x808d5b,concrete=0xaba9a0,steel=0x535f60
+// Depth below the street from which a ramp has a railing.
+const shallow=.45
+// The terrain is cut in steps of 2 m. The grass beside the wall reaches below it.
+const verge=2.9
 const surfaceLimit=(p,d)=>11.135+elevationNear(p.x+p.nx*d,p.z+p.nz*d,0,0,3.9,Infinity)-p.y
 const adjacent=(row,side)=>row.shared===side||row.parallel&(side<0?1:2)
 const terrain=(p,d)=>Math.min(surfaceLimit(p,d),11.3-reliefDrop(p.x+p.nx*d,p.z+p.nz*d)-p.y)
@@ -84,7 +89,9 @@ function clearanceSign(b,at,height,limit,dir,depth){
 
 function portal(ctx,row,p,height,end){
   const {b}=ctx,{left,right,limit}=row
-  const at=section(ctx,p),dir=end?-1:1,top=wallTop(p,height)
+  const at=section(ctx,p),dir=end?-1:1,ramp=crossingProfile(row).ends[end]?.ramp
+  // The head of an open ramp is as high as the walls beside it.
+  const top=ramp?Math.max(wallTop(p,height),11.44-p.y):wallTop(p,height)
   const face=(x1,y1,x2,y2,c,offset=0)=>b.quad(at(x1,y1,-dir*offset),at(x1,y2,-dir*offset),
     at(x2,y2,-dir*offset),at(x2,y1,-dir*offset),c,S.concrete)
   const l=Math.min(left-(adjacent(row,-1)?.204:.42),p.sharedRim??0)
@@ -102,6 +109,12 @@ function portal(ctx,row,p,height,end){
       b.quad(at(u,y,-dir*.026),at(u,y+.143,-dir*.026),at(v,y+.26,-dir*.026),at(v,y+.118,-dir*.026),
         k%2?0xa54034:0xe9e6d9,S.paint)
     }
+  }
+  if(ramp){
+    const y=terrain(p,0)-.025
+    b.quad(at(l-verge,y,0),at(r+verge,y,0),at(r+verge,y,dir*verge),at(l-verge,y,dir*verge),soil,S.lawn)
+    const n=Math.ceil((r-l)/2.1),foot=i=>at(l+(r-l)*i/n,top,dir*.1)
+    for(let i=0;i<n;i++)barPanel(b,foot(i),foot(i+1),!i)
   }
   if(limit)clearanceSign(b,at,height,limit,dir,top-height)
 }
@@ -144,6 +157,7 @@ function shoulders(ctx,row,profile,end,mouth){
       row.motor?0x707274:0xbab9af,S.asphalt)
   }
   let prev
+  const rail=[]
   for(let i=0;i<path.length;i++){
     const p=path[i],at=section(ctx,p)
     const sides=[-1,1].map(side=>{
@@ -151,14 +165,14 @@ function shoulders(ctx,row,profile,end,mouth){
       const t=clamp(p.s/reach,0,1)
       const shared=adjacent(row,end?side:-side)
       const outer=d+side*(ramp?.267:bend?.189:shared?.293:.42+.82*t)
-      const slope=d+side*(ramp?1.38:bend?.63:3.23)
+      const slope=d+side*(ramp?verge:bend?.63:3.23)
       const land=terrain(p,slope)
       const cap=Math.max(.014,Math.min(height+.78,Math.max(terrain(p,outer),.045)))
       const safe=shared&&row.field?Infinity:Math.min(surfaceLimit(p,d),surfaceLimit(p,outer))
       const top=ramp?Math.max(.019,Math.min(safe,11.44-p.y)):
         Math.max(.014,Math.min(safe,Math.max(cap+.042,(height+.72)*(1-t))))
       return {rim:at(d,.005),low:at(d,Math.min(-.136,land-.14)),
-        high:at(d,top),outside:at(outer,top-.009),edge:at(slope,land-.025)}
+        high:at(d,top),outside:at(outer,top-.009),foot:at(outer,terrain(p,outer)-.025),edge:at(slope,land-.025)}
     })
     if(prev){
       b.quad(prev[0].rim,prev[1].rim,sides[1].rim,sides[0].rim,row.motor?0x65645f:0x958f83,S.asphalt)
@@ -166,10 +180,20 @@ function shoulders(ctx,row,profile,end,mouth){
         const a=prev[j],v=sides[j]
         b.quad(a.low,a.high,v.high,v.low,concrete,S.concrete)
         b.quad(a.high,a.outside,v.outside,v.high,0xc0bfb4,S.concrete)
-        if(ramp)b.quad(a.outside,a.edge,v.edge,v.outside,0x93938c,S.concrete)
+        if(ramp){
+          b.quad(a.outside,a.foot,v.foot,v.outside,0x93938c,S.concrete)
+          b.quad(a.foot,a.edge,v.edge,v.foot,soil,S.lawn)
+        }
         else if(!adjacent(row,end?2*j-1:1-2*j)&&!(landing&&i===1))
           b.quad(a.outside,a.edge,v.edge,v.outside,soil,S.lawn)
       }
+    }
+    // Open railings stand on both walls down to where the ramp is shallow. The
+    // one across the portal closes the third side.
+    if(ramp)for(const j of [0,1]){
+      const foot=[0,1,2].map(k=>(sides[j].high[k]+sides[j].outside[k])/2)
+      if(prev&&11.3-p.y>shallow)barPanel(b,rail[j],foot,i===1)
+      rail[j]=foot
     }
     prev=sides
     if(!ramp&&p.s>13.5&&!(row.stairs&(1<<end)))break
@@ -187,6 +211,8 @@ function roadTunnel(ctx,row){
   const {height:h,length,ends,enclosed}=profile
   let rows=profile.rows
   for(const end of [0,1])rows=trim(rows,end,ends[end]?.landing?.inside)
+  // The ground stays closed above a tunnel behind an open ramp.
+  const buried=ends.some(link=>link?.ramp)
   const ebert=ebertOpenings(row)
   if(ebert)rows=ebert.split(rows)
   const openings=enclosed?[]:wallOpenings(row,rows)
@@ -243,7 +269,7 @@ function roadTunnel(ctx,row){
       strip(d,h-.163,d-side*.145,h,0x8e8f88)
       strip(d-side*.127,surface+.017,d,surface+.017,0x858780)
       if(i%4===0)b.bar(start(d-side*.009,.228),start(d-side*.009,h-.158),.014,0x474b48,S.concrete,4)
-      if(!enclosed){
+      if(!enclosed&&!buried){
         const x=outer(side),out=d+side*3.13
         b.quad(start(x,roof(a)),start(x,Math.min(-.34,terrain(a,x)-.15)),
           finish(x,Math.min(-.34,terrain(p,x)-.15)),finish(x,roof(p)),0x85837d,S.concrete)
@@ -254,7 +280,7 @@ function roadTunnel(ctx,row){
     }
     if(!row.hall){
       strip(left+.143,h,right-.143,h,0x686b68)
-      b.quad(start(outer(-1),roof(a)),start(outer(1),roof(a)),finish(outer(1),roof(p)),
+      if(!buried)b.quad(start(outer(-1),roof(a)),start(outer(1),roof(a)),finish(outer(1),roof(p)),
         finish(outer(-1),roof(p)),0x86867e,S.concrete)
     }
     for(let lane=1;lane<lanes;lane++){

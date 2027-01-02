@@ -7,6 +7,7 @@ import survey from '../../data/ground-data.json' with {type:'json'}
 import forbach from '../../data/forbach-ground-data.json' with {type:'json'}
 import { streetGround } from '../../track/gradients.js'
 import { slantedGround } from './slanted-ground.js'
+import { junctionDistance } from '../../track/junction-level.js'
 
 // Signed elevations in the DGM use Karlsruhe's local datum. Each 192 m
 // tile has one extra sample along its east and south edges so that both
@@ -52,6 +53,17 @@ function decodeSurface(bytes){
   return grid
 }
 
+// The DGM around the two tunnel mouths of Kriegsstraße at Karlstor dips where
+// ramp and tunnel meet. The street and the green strip are level there, and
+// the ramps themselves come from road-tunnels-profile.js.
+function karlstorGround(grid,ix,iz){
+  if(ix<-2||ix>-1||iz!==-2)return
+  for(let k=0;k<grid.length;k++){
+    const i=k%plane,x=ix*size+2*(i%n),z=iz*size+2*Math.floor(i/n)
+    if(x>-232&&x<-150&&z>-256&&z<-222)grid[k]=0
+  }
+}
+
 // The terrain below rails in a street lies level with them. Roads and paths
 // would otherwise hover above it or sink into it by several centimetres.
 // The 5 cm steps of the survey are too coarse for that.
@@ -64,7 +76,7 @@ function levelStreets(grid,ix,iz){
       if(result===grid)result=Float32Array.from(grid)
       // The third field holds bridges above the street. The second follows the
       // underpass below Durlacher Tor, where the street itself stays level.
-      const level=Math.abs(street.drop-result[i]*.05)<.6
+      const level=Math.abs(street.drop-result[i]*.05)<.6&&junctionDistance(ix*size+2*x,iz*size+2*z)<8
       for(let k=i;k<Math.min(result.length,2*plane);k+=plane){
         const change=street.drop-result[k]*.05
         if(Math.abs(change)<.6||level&&change<0)result[k]+=change/.05*street.share
@@ -101,6 +113,7 @@ export function reliefTile(ix,iz){
     if(ix===56&&iz>=145&&iz<=147)wildbadGround(grid,ix,iz,n)
     durlachGround(grid,ix,iz,n)
     poststrasseGround(grid,ix,iz,n)
+    karlstorGround(grid,ix,iz)
     if(cache.size>=100)cache.delete(cache.keys().next().value)
     cache.set(key,grid=levelStreets(grid,ix,iz))
   }

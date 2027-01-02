@@ -95,7 +95,7 @@ test('Split OSM ways share the same floor at underground joins and forks',()=>{
   assert.ok(matches>=24)
 })
 
-test('Both Karoline-Luise ramps reach the surface at the end of their mapped approaches',()=>{
+test('All Karoline-Luise ramps reach the surface at the end of their mapped approaches',()=>{
   const ramps=[]
   for(const t of roadTunnels){
     const {ends,rows,height}=crossingProfile(t)
@@ -111,7 +111,33 @@ test('Both Karoline-Luise ramps reach the surface at the end of their mapped app
       }
     }
   }
-  assert.deepEqual(ramps.sort((a,b)=>a-b),[107,143])
+  assert.deepEqual(ramps.sort((a,b)=>a-b),[100,102,107,130,130,143])
+})
+
+test('The ramps in Kriegsstraße have open railings on three sides',()=>{
+  for(const t of roadTunnels){
+    const {ends,rows,height}=crossingProfile(t),end=ends.findIndex(link=>link?.ramp)
+    if(end<0)continue
+    const [x,z]=t.points[t.points.length>>1],ix=Math.floor(x/192),iz=Math.floor(z/192),b=new Batch()
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      const ctx={ix:ix+i,iz:iz+j,b:new Batch()}
+      if(!tileCrossings(ctx.ix,ctx.iz)?.includes(t))continue
+      addRoadTunnels(ctx)
+      for(let k=0;k<ctx.b.p.length;k+=3)b.p.push(ctx.b.p[k]+192*ctx.ix,ctx.b.p[k+1]+11.3,ctx.b.p[k+2]+192*ctx.iz)
+    }
+    // A handrail about a metre above the street at any place beside the ramp.
+    const rail=(u,v)=>{
+      for(let k=0;k<b.p.length;k+=3)
+        if(b.p[k+1]>12.1&&b.p[k+1]<12.8&&Math.hypot(b.p[k]-u,b.p[k+2]-v)<1.5)return true
+    }
+    const mouth=rows.at(-end),path=ends[end].rows
+    // No part of the tunnel behind it comes out of the ground.
+    for(const p of rows)assert.ok(p.x<-240||p.y+height<11.3-reliefDrop(p.x,p.z),`roof at ${p.x},${p.z}`)
+    assert.ok(rail(mouth.x,mouth.z),'portal '+mouth.x)
+    assert.ok(mouth.y+height<11.3)
+    for(const p of path)if(p.s>3&&11.3-p.y>.7)for(const d of [t.left-.13,t.right+.13])
+      assert.ok(rail(p.x+p.nx*d,p.z+p.nz*d),`${p.x},${p.z}`)
+  }
 })
 
 test('Footways meet the raised deck at Büchenauer Straße on both sides',()=>{

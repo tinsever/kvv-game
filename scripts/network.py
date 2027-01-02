@@ -38,7 +38,6 @@ def insert(l,at,*seq):
     i=lines[l].index(find(at))+1
     lines[l][i:i]=[find(n) for n in seq]
 insert('3','Daxlanden Waidweg','Daxlanden Tierheim')
-insert('4','Durlacher Tor/KIT-Campus Süd','Kronenplatz')
 insert('18','Tullastraße/Alter Schlachthof','Weinweg','Durlach Untermühlstraße')
 insert('S12','Albtalbahnhof','Dammerstock','Schloss Rüppurr','Rüppurr Ostendorfplatz','Rüppurr Tulpenstraße','Rüppurr Battstraße','Ettlingen Neuwiesenreben')
 insert('S12','Ettlingen Albgaubad','Ettlingen Spinnerei')
@@ -75,12 +74,15 @@ def group(line,key,*sequence):
     p=lines[line]
     i=p.index(key)
     p[i:i+1]=sequence
-for line in ['2','3','4']:group(line,'k37','k37','k37w')
+for line in ['2','3']:group(line,'k37','k37','k37w')
 group('S12','k37','k37w','k37')
 group('3','k402','k402s','k402')
 for line in ['17','18','S2']:group(line,'k402','k402s')
 group('18','k7','k7n','k7')
 for line in ['17','S2']:group(line,'k7','k7n')
+# Line 4 runs along Kriegsstraße, not by way of Kronenplatz.
+lines['4']=ids(patterns['4'][0][0])
+group('4','k37','k37w','k37')
 group('4','k61','k61e')
 group('5','k61','k61e','k61')
 for line in ['2','5']:group(line,'k62','k62w')
@@ -136,7 +138,6 @@ extra('5 Einrückfahrt',4,k61='k61e',k37='k37w k37')
 # Real diversions and short workings. A selected service can use a
 # separate arm at the same stop even if both arms share a GTFS parent.
 extra('1 Oberirdisch',4,k37='k37w k37',k61='k61e')
-extra('4 Kriegsstraße',0,k37='k37w k37',k61='k61e')
 extra('E Händelstraße',9,k51='k51 k51w')
 extra('3 Lessingstraße',14,k402='k402 k402s')
 extra('S5 Rheinhafen',30)
@@ -223,6 +224,7 @@ service_options={
 destination_names={
     '1':{'forward': 'Heide', 'reverse': 'Durlach'},
     '3':{'forward': 'Rappenwört'},
+    '4':{'forward': 'Waldstadt', 'reverse': 'Oberreut'},
     'S1':{'forward': 'Bad Herrenalb'},
     'S1 Neureut - Bad Herrenalb':{'forward': 'Bad Herrenalb'},
     'S4 Albtalbahnhof - Bretten':{'forward':'Bretten'},

@@ -5,12 +5,17 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {reader} from '../src/world/roads/roads-reader.js'
 import {junctionRails} from '../src/network/street-rails.js'
+import {levelSpans} from '../src/network/waldstadt-line.js'
 
 const output='src/data/junction-areas.json'
 const roads=JSON.parse(readFileSync('src/data/roads-data.json','utf8'))
 const size=192,scale=.5,corridor=3.6
 // Larger gaps are blocks of houses or parks.
 const largest=450,overlap=2
+// Where the asphalt of a junction runs on between the lawns, it also closes the
+// strip between both tracks. Half its width, the distance from the junction and
+// how far the paving of the tracks runs on beyond the mapped end.
+const strip=.8,beyond=20,paved=4.7
 
 // One raster for the junctions of a district.
 const junctions=[]
@@ -24,7 +29,7 @@ function gaps(junctionRails){
   const x0=Math.floor(Math.min(...junctionRails.map(s=>s.x))-40),x1=Math.ceil(Math.max(...junctionRails.map(s=>s.x))+40)
   const z0=Math.floor(Math.min(...junctionRails.map(s=>s.z))-40),z1=Math.ceil(Math.max(...junctionRails.map(s=>s.z))+40)
   const w=(x1-x0)/scale,h=(z1-z0)/scale
-  const mask=new Uint8Array(w*h)
+  let mask=new Uint8Array(w*h)
   function line(x,z,u,v,half){
     const len=Math.hypot(u-x,v-z)||1,dx=(u-x)/len,dz=(v-z)/len
     const col=q=>Math.max(0,Math.min(w-1,Math.floor((q-x0)/scale))),row=q=>Math.max(0,Math.min(h-1,Math.floor((q-z0)/scale)))
@@ -33,7 +38,6 @@ function gaps(junctionRails){
       if(Math.hypot(a-t*dx,b-t*dz)<=half)mask[j*w+i]=1
     }
   }
-  for(const s of junctionRails)line(s.x,s.z,s.x+s.dx*s.len,s.z+s.dz*s.len,corridor)
   for(let ix=Math.floor(x0/size);ix*size<x1;ix++)for(let iz=Math.floor(z0/size);iz*size<z1;iz++){
     if(!roads[ix+','+iz])continue
     const read=reader(roads[ix+','+iz])
@@ -52,7 +56,17 @@ function gaps(junctionRails){
       }else break
     }
   }
-  const fill=new Uint8Array(w*h),seen=mask.slice()
+  const roadway=mask,fill=mask=new Uint8Array(w*h)
+  for(const s of levelSpans){
+    if(s.lawn||s.x<x0||s.x>x1||s.z<z0||s.z>z1)continue
+    const x=s.x+s.dx*s.len/2,z=s.z+s.dz*s.len/2
+    if(junctionRails.some(r=>Math.hypot(r.x+r.dx*r.len/2-x,r.z+r.dz*r.len/2-z)<beyond+r.len/2))
+      line(s.x-s.dx*paved,s.z-s.dz*paved,s.x+s.dx*(s.len+paved),s.z+s.dz*(s.len+paved),strip)
+  }
+  for(let i=0;i<fill.length;i++)if(roadway[i])fill[i]=0
+  mask=roadway
+  for(const s of junctionRails)line(s.x,s.z,s.x+s.dx*s.len,s.z+s.dz*s.len,corridor)
+  const seen=mask.slice()
   for(let start=0;start<seen.length;start++){
     if(seen[start])continue
     const gap=[start]

@@ -30,7 +30,7 @@ const planted=Object.entries(JSON.parse(readFileSync('src/data/inner-city-trees.
 
 // Everything a passenger can see up to sight metres from the track.
 const sight=80,tile=192,at=v=>Math.floor(v/tile)
-const track=new Track(route(lines.findIndex(l=>l.id==='4'),false))
+const track=new Track(route(lines.findIndex(l=>l.id==='4'),true))
 const halts=['k3012','k411','k3017','k409','k408','k407','k406','k405','k404','k403','k402','k401'].map(id=>track.route.stops.find(s=>s.id===id))
 const axis=[]
 for(let s=-90;s<track.route.stops.find(s=>s.id==='k3').pos-60;s+=2){

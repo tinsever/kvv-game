@@ -51,7 +51,7 @@ const streetKerbs=new Set(['k17'])
 // roundabout, before the two roadways that cross the tracks.
 const outlined={k401:3.3,k409:6.2,k411:6.2}
 // Fences with solid grey panels. The survey data gives only their extent.
-const panelled=new Set(['k401','k402','k402s'])
+const panelled=new Set(['k401','k402','k402s','k85'])
 
 export function surveyedFace(stop,row,active){
   if(!stop.surface||!row)return row

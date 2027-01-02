@@ -23,7 +23,7 @@ import {crowd} from '../src/passengers/passengers.js'
 import {TrafficFlow} from '../src/world/traffic/traffic-motion.js'
 
 const four=reverse=>new Track(route(lines.findIndex(l=>l.id==='4'),reverse))
-const south=four(false),north=four(true)
+const south=four(true),north=four(false)
 const mapped=['k3012','k411','k3017','k409'],rebuilt=['k408','k407','k406','k405']
 const halt=(track,id)=>track.route.stops.find(s=>s.id===id)
 const span=(track,id)=>{
@@ -109,7 +109,7 @@ test('masts stand as in the aerial photo and off the platforms',()=>{
   const hung=catenaryInventory().spans.filter(p=>p.mode===4&&p.a.x>1420&&p.a.x<2360&&p.a.z<-640&&p.a.z>-1200).flatMap(p=>[p.a,p.b])
   assert.ok(hung.length>50&&hung.filter(p=>p.form===5).length>hung.length*.85)
   // From Europäische Schule to Durlacher Tor there is no schematic mast left.
-  for(const [track,from,to] of [[south,20,halt(south,'k3').pos],[north,halt(north,'k3').pos,13425]]){
+  for(const [track,from,to] of [[south,20,halt(south,'k3').pos],[north,halt(north,'k3').pos,halt(north,'k3012').pos-65]]){
     for(let s=from;s<to;s+=2){const f=track.frame(s);assert.ok(catenaryCovered(f.x,f.z),'support near '+s)}
     const {safe}=catenaryRoute(track)
     for(const p of [...posts,...hung])assert.ok(safe(p),`${p.x},${p.z}`)

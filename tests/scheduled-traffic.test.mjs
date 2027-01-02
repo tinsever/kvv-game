@@ -8,9 +8,9 @@ import {closest,stationTracks} from '../src/network/berths.js'
 import {createCounterTraffic,counterOffset} from '../src/simulation/counter-traffic.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 
-function at(line,stop){
+function at(line,stop,reverse=false){
   const i=lines.findIndex(l=>l.id===line)
-  return new Simulation(route(i,false,lines[i].stops.indexOf(stop)))
+  return new Simulation(route(i,reverse,lines[i][reverse?'back':'stops'].indexOf(stop)))
 }
 
 test('Opposing S5 dwells at Durlacher Tor with the platform headsign and departs at 08:14',()=>{
@@ -66,7 +66,7 @@ test('S31 and S32 appear on the separate surveyed mainline rail at Untergrombach
 })
 
 test('A scheduled meet before Sophienstraße holds the driver until the opposing tram clears',()=>{
-  const sim=at('4','k40'),train=createCounterTraffic(),initial=sim.s
+  const sim=at('4','k40',true),train=createCounterTraffic(),initial=sim.s
   const first=sim.schedule[sim.next.index],planned=first.arrival
   sim.auto=true
   while(sim.time<60)sim.step(.1)
@@ -83,7 +83,7 @@ test('A scheduled meet before Sophienstraße holds the driver until the opposing
 })
 
 test('A driver already in the block is neither stopped nor met on the same rail',()=>{
-  const sim=at('4','k40'),train=createCounterTraffic()
+  const sim=at('4','k40',true),train=createCounterTraffic()
   sim.time=60
   sim.s=(sim.here.pos+sim.next.pos)/2
   sim.legTime=10
