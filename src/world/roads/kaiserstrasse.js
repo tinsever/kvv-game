@@ -6,9 +6,9 @@ import { waitingBus } from '../traffic/street-tracks.js'
 import register from '../../data/inner-city-trees.json' with {type:'json'}
 
 // Kaiserstraße between Douglasstraße and Kaiserplatz. Both tracks lie in an
-// asphalt street which cars use as well. The ordinary road mesh is 20 cm
-// below the paved rails, so the street is built here at the level of the
-// rails: lighter asphalt beside the tracks, a drainage channel, a paved strip
+// asphalt street which cars use as well, level with the rails (see
+// street-rails.js). The ordinary road mesh lies a centimetre below them and
+// has no frontage, so the street is built here just above it: lighter asphalt beside the tracks, a drainage channel, a paved strip
 // with trees and parked cars, and the pavement up to the houses.
 // Axis and lamps © OpenStreetMap contributors, 2026-12-26, ODbL 1.0. Trees:
 // Stadt Karlsruhe, Baumkataster, see scripts/build-inner-city-trees.mjs.
@@ -68,7 +68,7 @@ function busSign(){
 }
 
 // Height above the street datum. Both ends run down to the ordinary roads.
-const section=[[0,.236],[inner,.236],[kerb,.212],[kerb+.16,.24],[strip,.252],[wall,.27]]
+const section=[[0,.037],[inner,.037],[kerb,.036],[kerb+.16,.07],[strip,.08],[wall,.096]]
 export function kaiserstrasseHeight(u,v){
   const d=Math.abs(v)
   let i=1

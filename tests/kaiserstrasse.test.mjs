@@ -100,8 +100,8 @@ test('parked cars leave the carriageway free and the street meets the roads at i
     for(const b of cars.slice(i+1))assert.ok(a.side!==b.side||Math.abs(a.u-b.u)>5)
   }
   for(const v of [0,4,7,12])assert.ok(Math.abs(kaiserstrasseHeight(0,v)-.034)<1e-9)
-  // The track paving is .241 above the street datum.
-  assert.ok(Math.abs(kaiserstrasseHeight(120,0)-.241)<.01)
+  // The track paving is .041 above the street datum, the road mesh .031.
+  for(const v of [0,3,5.9])assert.ok(kaiserstrasseHeight(120,v)>.034&&kaiserstrasseHeight(120,v)<.041)
 })
 
 test('cars share the rails of Rüppurrer Straße and Ettlinger Straße with the trams',()=>{

@@ -140,3 +140,23 @@ test('a line across a double track shows no gap there',()=>{
   assert.equal(seen(f.c,f.b),30)
   assert.equal(seen(-f.b,f.c),0)
 })
+
+test('the rails lie level in the asphalt from Europaplatz to Kaiserplatz',()=>{
+  for(const reverse of [false,true]){
+    const track=new Track(route(lines.findIndex(l=>l.id==='4'),reverse))
+    const at=id=>track.route.stops.find(s=>s.id===id).pos
+    const [from,to]=[at('k37'),at('mu')].sort((a,b)=>a-b)
+    let checked=0
+    for(let s=from-45;s<=to+45;s++){
+      const f=track.frame(s)
+      // Karlstraße with its platforms, the curve, Kaiserstraße and the ring.
+      if(!(f.x>-672&&f.x<-235&&f.z>-809&&f.z<-640)||f.x<-645&&f.z>-751.5)continue
+      assert.ok(track.bed[s+600]&(8192|STREET),`${s} ${f.x},${f.z}`)
+      // The stairs at Europaplatz pass below the farther track.
+      const gap=track.height(s)+.041-11.334+reliefDrop(f.x,f.z)
+      assert.ok(Math.abs(gap-.01)<.03,`${s} ${f.x},${f.z}: ${gap.toFixed(3)}`)
+      checked++
+    }
+    assert.ok(checked>480,`${checked}`)
+  }
+})

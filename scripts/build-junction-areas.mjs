@@ -5,7 +5,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {reader} from '../src/world/roads/roads-reader.js'
 import {junctionRails} from '../src/network/street-rails.js'
-import {levelSpans} from '../src/network/waldstadt-line.js'
+import {levelSpans} from '../src/network/track-surfaces.js'
 
 const output='src/data/junction-areas.json'
 const roads=JSON.parse(readFileSync('src/data/roads-data.json','utf8'))
@@ -16,6 +16,8 @@ const largest=450,overlap=2
 // strip between both tracks. Half its width, the distance from the junction and
 // how far the paving of the tracks runs on beyond the mapped end.
 const strip=.8,beyond=20,paved=4.7
+// Half the width of the asphalt around a single track, as at Kaiserplatz.
+const single=2.4
 
 // One raster for the junctions of a district.
 const junctions=[]
@@ -56,16 +58,22 @@ function gaps(junctionRails){
       }else break
     }
   }
-  const roadway=mask,fill=mask=new Uint8Array(w*h)
+  const roadway=mask,fill=mask=new Uint8Array(w*h),asphalt=[]
   for(const s of levelSpans){
     if(s.lawn||s.x<x0||s.x>x1||s.z<z0||s.z>z1)continue
     const x=s.x+s.dx*s.len/2,z=s.z+s.dz*s.len/2
-    if(junctionRails.some(r=>Math.hypot(r.x+r.dx*r.len/2-x,r.z+r.dz*r.len/2-z)<beyond+r.len/2))
-      line(s.x-s.dx*paved,s.z-s.dz*paved,s.x+s.dx*(s.len+paved),s.z+s.dz*(s.len+paved),strip)
+    if(junctionRails.some(r=>Math.hypot(r.x+r.dx*r.len/2-x,r.z+r.dz*r.len/2-z)<beyond+r.len/2)){
+      if(s.reach<2){
+        line(s.x,s.z,s.x+s.dx*s.len,s.z+s.dz*s.len,single)
+        asphalt.push(s)
+      }else line(s.x-s.dx*paved,s.z-s.dz*paved,s.x+s.dx*(s.len+paved),s.z+s.dz*(s.len+paved),strip)
+    }
   }
   for(let i=0;i<fill.length;i++)if(roadway[i])fill[i]=0
   mask=roadway
-  for(const s of junctionRails)line(s.x,s.z,s.x+s.dx*s.len,s.z+s.dz*s.len,corridor)
+  // Asphalt around a single track encloses a gap just like a road does.
+  const rails=[...junctionRails,...asphalt]
+  for(const s of rails)line(s.x,s.z,s.x+s.dx*s.len,s.z+s.dz*s.len,corridor)
   const seen=mask.slice()
   for(let start=0;start<seen.length;start++){
     if(seen[start])continue
@@ -80,7 +88,7 @@ function gaps(junctionRails){
     if(open||gap.length*scale*scale>largest)continue
     near=gap.some(c=>{
       const x=x0+(c%w+.5)*scale,z=z0+(Math.floor(c/w)+.5)*scale
-      return junctionRails.some(s=>{
+      return rails.some(s=>{
         const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(s.len,u*s.dx+v*s.dz))
         return Math.hypot(u-t*s.dx,v-t*s.dz)<corridor+1
       })

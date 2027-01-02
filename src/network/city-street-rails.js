@@ -1,4 +1,4 @@
-import {waldstadtSurface} from './waldstadt-line.js'
+import {trackSurfaceAt} from './track-surfaces.js'
 import {streetNear,streetSurface} from './street-rails.js'
 import {slantedSurface} from './slanted-crossings.js'
 
@@ -89,7 +89,7 @@ const sections=[
   [2300,2385,-132,-89,4096],[2300,2385,-176,-142,4096],[2300,2385,-237.5,-189,4096]
 ]
 export function surfaceAt(x,z,flags){
-  flags=slantedSurface(x,z,waldstadtSurface(x,z,flags))
+  flags=slantedSurface(x,z,trackSurfaceAt(x,z,flags))
   const street=(!flags||flags&1)&&streetSurface(x,z)
   if(street)return street&4096&&flags&8192?flags&~(16|4096):flags&~(16|4096|8192)|street
   if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-297||z>22)return flags

@@ -6,7 +6,7 @@ import loops from '../src/data/short-loops.json' with {type:'json'}
 import square from '../src/data/karl-wilhelm-platz.json' with {type:'json'}
 import {lines,plannedService,route} from '../src/network/network.js'
 import {surfaceAt} from '../src/network/city-street-rails.js'
-import {waldstadtCuts} from '../src/network/waldstadt-line.js'
+import {trackSurfaceCuts} from '../src/network/track-surfaces.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopBoardSources,stopTarget} from '../src/simulation/boarding.js'
 import {couplerGap,doorCentersFor,unitLength} from '../src/vehicles/vehicle-layout.js'
@@ -93,10 +93,10 @@ test('the track lies in grass, in ballast and in crossings as in the aerial phot
   for(const s of [500,600,700,760,900,1000,1100,1140])assert.equal(kind(s),'grass',s+'')
   for(const s of [735,981,1201,1338,1504,1601,1677,1868,1956,2002,2459,2544,2960,3067,3557,4030,4117,4230,4458,4720,4800,4950,5040,5300])assert.equal(kind(s),'paved',s+'')
   const a=south.frame(740),b=south.frame(725)
-  assert.equal(waldstadtCuts({x:0,z:0},{x:9,z:0},1),undefined)
-  assert.equal(waldstadtCuts(a,b,1).length,2)
+  assert.equal(trackSurfaceCuts({x:0,z:0},{x:9,z:0},1),undefined)
+  assert.equal(trackSurfaceCuts(a,b,1).length,2)
   const c=south.frame(1500),d=south.frame(1503.5)
-  assert.equal(waldstadtCuts(c,d,1).length,3)
+  assert.equal(trackSurfaceCuts(c,d,1).length,3)
   assert.equal(surfaceAt(a.x,a.z,8),8)
   assert.ok(surfaceAt(a.x,a.z,8193)&8192)
 })

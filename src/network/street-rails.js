@@ -1,5 +1,5 @@
 import data from '../data/street-rails.json' with {type:'json'}
-import {levelSpans} from './waldstadt-line.js'
+import {levelSpans} from './track-surfaces.js'
 import {smooth} from '../shared/math.js'
 
 // Streets that carry tram rails, straight from the OSM tags embedded_rails
@@ -23,7 +23,7 @@ function index(span){
       cells.get(key(a,b)).push(span)
     }
 }
-// Stretches without a surface in OSM, see waldstadt-line.js.
+// Stretches without a surface in OSM, see track-surfaces.js.
 for(const {x,z,dx,dz,len,lawn} of levelSpans)index({x,z,dx,dz,len,lawn,sett:false,road:false,reach})
 // At a platform the lawn reaches closer to the road than the tags tell.
 const inLawn=({x,z,dx,dz,len})=>streetNear(x+dx*len/2,z+dz*len/2)?.lawn
