@@ -1,11 +1,10 @@
 import { Vector2 } from 'three'
-import ground from '../../data/ground-data.json' with {type:'json'}
 import roads from '../../data/roads-data.json' with {type:'json'}
 import { reliefDrop } from '../terrain/relief.js'
 import { elevationNear } from '../../track/gradients.js'
 import { applyStreetGrade } from '../../track/street-grades.js'
 import { deckStreets, kerbs } from './road-decks-layout.js'
-import { crossingTags } from './road-tunnels-tags.js'
+import { crossingTags,subways } from './road-tunnels-tags.js'
 import { boreAt,projection } from '../tunnels/line-tunnels-path.js'
 import { tunnelGrade } from '../tunnels/line-tunnels-grade.js'
 import { hall,hallAt,hallPart,hallPath,hallStation } from './schwarzwald-underpass.js'
@@ -33,7 +32,7 @@ function owner(points){
   return index
 }
 
-export const roadTunnels=ground.subways.map(([points,width,flags])=>{
+export const roadTunnels=subways.map(([points,width,flags])=>{
   const tags=crossingTags(points)||{kind:width>=3.4?'service':'path'}
   const motor=!['cycleway','footway','path','pedestrian','steps','track'].includes(tags.kind)
   let [left,right]=kerbs(width,flags),shared=0,field=false
@@ -258,7 +257,7 @@ function approach(link,level,stair,row){
     parts.push({ix,iz,kind,reverse,start,end:points.length-1})
     if(link.ramp){
       const [x,z]=points.at(-1),[u,v]=points.at(-2)
-      current=x===-192?nextPath(link,x,z,u,v):null
+      current=x%tile===0||z%tile===0?nextPath(link,x,z,u,v):null
       continue
     }
     if(car||length>=24)break
@@ -276,7 +275,8 @@ function approach(link,level,stair,row){
   let heights
   if(link.ramp){
     // Both turning ramps on Kriegsstraße carry layer=-1 until they
-    // rejoin the surface street. One is split at the 192 m tile seam.
+    // rejoin the surface street, as do the newer ones with cutting=yes.
+    // Some are split at a 192 m tile seam.
     // Ease the grade into the flat upper junction and the tunnel.
     heights=lengths.map(s=>{
       const t=s/length
@@ -331,17 +331,23 @@ function approach(link,level,stair,row){
 // © OpenStreetMap contributors, 2026-12-25, ODbL 1.0 (step counts).
 const sunken=[{x:-201.15,z:1002.04,floor:7.72,slope:.112,roof:10.95}]
 
+// Level of the carriageway at the foot of the ramps in Kriegsstraße.
+const rampFloor=6.04
 function profile(row){
   const {points,stairs,kind,motor}=row
   const ends=[0,1].map(end=>connectingStreet(row,end))
   const ground=points.map(([x,z])=>11.3-reliefDrop(x,z,true))
   const levels=ends.map((link,end)=>{
     const base=ground.at(-end)
+    if(row.portal){
+      if(link)link.ramp=true
+      return rampFloor
+    }
     if(!link)return base
     if(kind==='primary_link'&&Math.abs(points.at(-end)[0]+(end?210.45:166.10))<.04&&
       Math.abs(points.at(-end)[1]+(end?229.44:251.74))<.04){
       link.ramp=true
-      return 6.04
+      return rampFloor
     }
     // At Ubstadt all three lower channels run parallel. Their shared
     // headwall contaminates the raster's first two cells. Continue the
@@ -357,6 +363,9 @@ function profile(row){
     if(link.kind<=34||Math.abs(link.h-base)<.17)return link.h
     return base
   })
+  // Behind such a ramp the tunnel stays down. Its far end has no height in the
+  // raster, only the street above.
+  if(ends.some(link=>link?.ramp))levels.forEach((y,i)=>{levels[i]=Math.min(y,rampFloor)})
   const low=Math.min(...levels)
   const headroom=row.limit?row.limit+.31:row.hall?4.88:motor?4.47:kind==='track'?3.04:2.55
   const cover=points.map(([x,z])=>11.3-reliefDrop(x,z))

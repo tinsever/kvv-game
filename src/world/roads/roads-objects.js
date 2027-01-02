@@ -2,7 +2,9 @@
 // Positions, bearings, clearances and densities come from build-roads.py.
 import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
-import { alleeTrees,alleeTreeNear } from './register-trees.js'
+import { alleeTrees,alleeTreeNear } from './waldstadt-trees.js'
+import { globeLamp,globeLampAt } from './karl-wilhelm-platz.js'
+import {platformHeight,replacedTree} from './bernhardusplatz.js'
 import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
 import albtal from '../../data/albtal-trees.json' with {type:'json'}
 import ettlingen from '../../data/albtal-hedges.json' with {type:'json'}
@@ -82,7 +84,7 @@ export function verge(ctx,cells){
   }
 }
 
-function tree(ctx,x,z,h,w,pine,near,wood=false) {
+export function tree(ctx,x,z,h,w,pine,near,wood=false) {
   const {b,d,r}=ctx,phase=r()*tau
   const trunkStart=b.p.length,crowns=d.crowns?.length||0
   const bark=pick(r,[0x655b49,0x786855,0x75655c,0x625e50])
@@ -194,8 +196,11 @@ export function parkTrees(ctx){
   if(planted){
     // Use the existing low-detail tree batches. A separate seed leaves
     // parked cars and roadside vegetation unchanged after each import.
-    const extra={...ctx,r:random(1+Math.abs(ctx.ix*65536+ctx.iz))}
+    const level={...ctx,r:random(1+Math.abs(ctx.ix*65536+ctx.iz))}
     for(const [x,z,form] of planted){
+      const u=ctx.ix*192+x/10,v=ctx.iz*192+z/10,raise=platformHeight(u,v)
+      if(replacedTree(u,v))continue
+      const extra=raise?{...level,drop:()=>-raise}:level
       if(form&4){
         // An open pit in the asphalt or paving.
         const drop=ctx.drop?.(x/10,z/10)??0
@@ -440,8 +445,10 @@ function raised(ctx,kind,point){
   const at=ctx.ix===4&&ctx.iz>=0&&ctx.iz<4?onRueppurrer(ctx.ix*192+point.x,ctx.iz*192+point.y):null
   if(!at){
     const x=ctx.ix*192+point.x,z=ctx.iz*192+point.y
-    const replaced=(kind===TREE||kind===PINE)&&(onBoulevard(x,z)||alleeTreeNear(x,z))
-    return replaced?{...ctx,b:new Batch(),d:new Details()}:ctx
+    const replaced=(kind===TREE||kind===PINE)&&(onBoulevard(x,z)||alleeTreeNear(x,z)||replacedTree(x,z))
+    if(replaced)return {...ctx,b:new Batch(),d:new Details()}
+    const height=platformHeight(x,z)
+    return height?{...ctx,drop:()=>-height}:ctx
   }
   // Read and draw to nowhere, so the rest of the tile keeps its scenery.
   if(kind===TREE||kind===CAR)return {...ctx,b:new Batch(),d:new Details()}
@@ -474,7 +481,11 @@ export function roadsideObject(ctx,kind,point,read) {
     ctx.drop?.(x,z,kind!==CAR&&kind!==BENCH&&kind!==BIN)
   const q=frame(x,z,angle,drop)
   if(kind===CAR)vehicle(ctx,q,read.byte())
-  else if(kind===LAMP)lamp(b,q,read.byte()/10)
+  else if(kind===LAMP){
+    const reach=read.byte()/10
+    if(globeLampAt(ctx,x,z))globeLamp(b,q)
+    else lamp(b,q,reach)
+  }
   else if(kind===SIGNAL)signal(b,q)
   else if(kind===BENCH){
     for(const side of [-1,1])beam(b,q,0,.242,side*.672,.45,.465,.067,0x4a4b42,S.steel)

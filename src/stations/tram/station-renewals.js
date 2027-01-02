@@ -4,10 +4,12 @@ import { tramDimensions } from './station-dimensions.js'
 // former short, staggered platforms. Anchor both new faces to the GTFS
 // stop on the new side of the crossing. Widths and lengths follow the
 // approved plans. Shelter, light and display offsets are approximate.
+// At Fächerbad the GTFS centre would put the northern ramps into the junction.
+// The platforms begin south of its crossing, 9.7 m further on.
 // Each pair gives x, z, width, shelter offset and display offset.
 const sites={
   k404:[-52.65,[3423.61,-1944.55,3,-7.3,17],[3431.06,-1938.86,2.75,7.3,-17]],
-  k405:[-79.1,[3649.64,-2423.04,2.5,14.2,24.5],[3657.78,-2421.47,2.5,13.8,-19]],
+  k405:[-79.1,[3647.84,-2413.51,2.5,14.2,24.5],[3655.98,-2411.94,2.5,13.8,-19]],
   k406:[44.12,[3626.64,-2895.78,3,-7,19],[3632.84,-2902.17,2.5,7,-19]],
   k407:[-56.27,[3224.06,-3179.21,3.7,11,22],[3231.86,-3174.01,3,-11,-22]],
   k408:[-55.99,[3421.18,-3470.79,2.5,9.3,20],[3428.14,-3466.09,2.5,-7,-20]]
@@ -20,6 +22,12 @@ function platform(id,ref){
   if(id==='k405'){
     info.apron={x:4.54,rise:.02}
     info.fence=[[-31,roof-4.9],[roof+4.9,31]]
+  }
+  // The panels at Sinsheimer Straße stand behind the platform towards Waldstadt
+  // and leave the shelter open.
+  if(id==='k404'&&ref===2){
+    info.panels=true
+    info.fence=[[-31,roof-4.1],[roof+4.1,31]]
   }
   const ticket=id==='k404'||id==='k408'&&ref===1?[roof-Math.sign(roof)*7]:[]
   return [x,z,sites[id][0],length,width,height,0,119,String(ref),
@@ -37,8 +45,24 @@ const lowKerbs=new Set(['k37','k40','k44','k522','k523','k524','k525','k602'])
 // only for the raised part of the platform towards Auer Straße.
 const streetKerbs=new Set(['k17'])
 
+// The outlines mapped here end at the footpaths that cross the track, so they
+// include the sloping ends. Each entry has the length of one end. The outlines
+// at Karl-Wilhelm-Platz (ways 172133013 and 172133015) end inside the
+// roundabout, before the two roadways that cross the tracks.
+const outlined={k401:3.3,k409:6.2,k411:6.2}
+// Fences with solid grey panels. The survey data gives only their extent.
+const panelled=new Set(['k401','k402','k402s','k85'])
+
 export function surveyedFace(stop,row,active){
   if(!stop.surface||!row)return row
+  if(outlined[stop.id])row={...row,outlined:outlined[stop.id]}
+  if(panelled.has(stop.id)&&row.fence)row={...row,rail:0,panels:true}
+  // Posts with hanging chains, OSM way 300213750. It passes behind the shelter.
+  if(stop.id==='k403'&&row.ref==='2')row={...row,rail:0,chain:true,fence:[[-38.8,-24.2],[-17.8,41.3]]}
+  // Osteroder Straße: the platform data is older than the OSM extract of 1 January
+  // 2027. That has fence_type=panel on the side of the street (ways 537235714
+  // and 537235715) and a wall on the other, see build-waldstadt-line.mjs.
+  if(stop.id==='k411')row=row.rail?{...row,rail:0,panels:true}:{...row,fence:[]}
   const ref=row.ref||(active?stop.platformCode:stop.oppositeCode)
   const details=tramDimensions(stop,ref)
   if(!details){

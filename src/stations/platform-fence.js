@@ -26,3 +26,28 @@ export function fencePanel(b,point,a,c,index=0){
   slab(b,point,[a+.03,c-.03],[.1545,.9975],[-.009,.009],index%4===0?0x686b6b:0x646767,S.steel)
   slab(b,point,[a+.035,c-.035],[.937,.955],[.0085,.0215],0x85898a,S.steel)
 }
+// An open bay: upright bars between two rails, from foot to foot. `points` are
+// the two feet of the bay on the wall, `post` also draws the first post.
+export function barPanel(b,[x,y,z],[u,v,w],post){
+  const at=(t,h)=>[x+(u-x)*t,y+(v-y)*t+h,z+(w-z)*t],length=Math.hypot(u-x,w-z)
+  for(const t of post?[0,1]:[1])b.bar(at(t,-.03),at(t,1.1),.03,slate,S.steel,4)
+  b.bar(at(0,1.07),at(1,1.07),.026,steel,S.steel,4)
+  b.bar(at(0,.1),at(1,.1),.016,steel,S.steel,4)
+  const n=Math.max(1,Math.round(length/.13))
+  // Two crossed strips make a bar. There are several hundred on a ramp.
+  const dx=(u-x)/length*.009,dz=(w-z)/length*.009
+  for(let i=1;i<n;i++){
+    const [p,low,q]=at(i/n,.1),high=at(i/n,1.06)[1]
+    for(const [c,d] of [[dx,dz],[-dz,dx]])
+      b.quad([p-c,low,q-d],[p-c,high,q-d],[p+c,high,q+d],[p+c,low,q+d],steel,S.steel)
+  }
+}
+// Two chains hang between posts that stand further apart.
+export const chainPitch=2.4
+export function fenceChain(b,point,a,c){
+  const n=8
+  for(const [top,sag] of [[.98,.13],[.55,.13]]){
+    const at=i=>point(a+(c-a)*i/n,top-sag*4*(i/n)*(1-i/n),0)
+    for(let i=0;i<n;i++)b.bar(at(i),at(i+1),.016,steel,S.steel,5)
+  }
+}

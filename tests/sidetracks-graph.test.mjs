@@ -173,9 +173,11 @@ test('a span crossing the active corridor or Hbf is clipped even with both ends 
     m.visible(a,b,false,(u,v)=>result.push([a.z+(b.z-a.z)*u,a.z+(b.z-a.z)*v]))
     return result
   }
-  const pieces=cut({x:4050,z:3985},{x:4050,z:4015})
+  const pieces=cut({x:4020,z:3985},{x:4080,z:4015})
   assert.equal(pieces.length,2)
   assert.ok(pieces[0][1]+.8<=4000-3.8&&pieces[1][0]-.8>=4000+3.8)
+  // A railway straight across is another one. It has no gap there.
+  assert.deepEqual(cut({x:4050,z:3985},{x:4050,z:4015}),[[3985,4015]])
   const hbf=cut({x:85,z:800},{x:85,z:1200})
   assert.equal(hbf.length,2)
   assert.ok(hbf[0][1]<986&&hbf[1][0]>1004)
@@ -184,7 +186,7 @@ test('a span crossing the active corridor or Hbf is clipped even with both ends 
   track.singleRail=true
   assert.ok(cut({x:4050,z:3985},{x:4050,z:4015})[0][1]>3998)
   track.singleAt=()=>false
-  assert.deepEqual(cut({x:4050,z:3985},{x:4050,z:4015}),pieces)
+  assert.deepEqual(cut({x:4020,z:3985},{x:4080,z:4015}),pieces)
 })
 
 test('changing the driven track removes its OSM duplicate but keeps both rails of every neighbour',()=>{

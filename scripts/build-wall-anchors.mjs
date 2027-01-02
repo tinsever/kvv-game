@@ -1,6 +1,7 @@
 // Place the cross-span wires between Ebertstraße and Kaiserplatz and between
-// Durlacher Tor and Poststraße, and those of Pfinztalstraße in Durlach, on the
-// facades beside the track, and those from Kriegsstraße to Tullastraße and
+// Durlacher Tor and Poststraße, those from Hauptfriedhof to Durlacher Tor and
+// those of Pfinztalstraße in Durlach, on the facades beside the track, and
+// those of Kapellenstraße, from Kriegsstraße to Tullastraße and
 // of Durlacher Allee, Gymnasiumstraße (B 3), Hengstplatz and Turmberg on masts: node scripts/build-wall-anchors.mjs [--check]
 //
 // These streets have no mapped catenary masts. The wires
@@ -46,6 +47,7 @@ function addWalls(ix,iz){
 }
 for(let ix=-4;ix<=-1;ix++)for(let iz=-5;iz<=4;iz++)addWalls(ix,iz)
 for(let ix=2;ix<=8;ix++)for(let iz=-5;iz<=5;iz++)addWalls(ix,iz)
+for(let ix=7;ix<=12;ix++)for(let iz=-7;iz<=-3;iz++)if(ix>8||iz<-5)addWalls(ix,iz)
 for(let ix=25;ix<=30;ix++)for(let iz=1;iz<=3;iz++)addWalls(ix,iz)
 
 // Distance to the first wall at height h above the street.
@@ -95,12 +97,13 @@ function onStreet(x,z){
   }
   return false
 }
-const platforms=service.stops.filter(s=>['k3','k80','k85','k83','k84','k98'].includes(s.id)).flatMap(s=>
-  Object.values(stationProfiles(track,s,false)).filter(p=>p?.outer!==undefined).map(p=>{
+const northern=new Track(route(lines.findIndex(l=>l.id==='4'),true))
+const platforms=[[track,['k3','k80','k85','k83','k84','k98']],[northern,['k402','k401']]].flatMap(([track,ids])=>
+  track.route.stops.filter(s=>ids.includes(s.id)).flatMap(s=>Object.values(stationProfiles(track,s,false)).filter(p=>p?.outer!==undefined).map(p=>{
     const rows=[]
     for(let d=p.minZ-p.frontRamp-1;d<p.maxZ+p.backRamp+1;d++)rows.push(track.frame(s.pos-d))
     return {from:Math.min(p.edge,p.outer)-.4,to:Math.max(p.edge,p.outer)+.4,rows}
-  }))
+  })))
 function onPlatform(x,z){
   return platforms.some(({from,to,rows})=>rows.some(f=>{
     const u=(x-f.x)*f.c+(z-f.z)*f.b
@@ -241,6 +244,10 @@ chains.push(hang(durlachAt(4574),durlachAt(4860),false,durlach,true,'far'))
 const loop=hang(turmberg-72,turmberg+42,false,durlach,true,'across')
 for(const node of loop)node.second=true
 chains.push(loop)
+// Line 4 from the junction at Hauptfriedhof to Durlacher Tor. The aerial photo
+// shows no mast beside this track, and the shadow of a cross-span at Rintheimer Straße.
+const stop4=id=>northern.route.stops.find(s=>s.id===id).pos
+chains.push(hang(stop4('k402')-52,stop4('k3')-4,true,northern))
 const chain=chains.flat()
 
 // Distance along the wire to each track it crosses. The two tracks at Turmberg
@@ -260,8 +267,9 @@ function crossed({a,b,dx,dz}){
 
 const cm=v=>Math.round(v*100)
 // Masts at Durlacher Stachus placed by hand, clear of the curves in both
-// directions: [found place, better place]. A pair moves as a whole.
-const moved=[[4870.4,384],[4867.8,382],[4856.7,408.5],[4857.2,412.9]]
+// directions: [found place, better place]. A pair moves as a whole. The mast
+// at Mendelssohnplatz stands at the kerb in the aerial photo.
+const moved=[[4870.4,384],[4867.8,382],[4856.7,408.5],[4857.2,412.9],[872.3,-294],[847,-301.5]]
 function place(q){
   for(let i=0;i<moved.length;i+=2)if(Math.hypot(q.x-moved[i][0],q.z-moved[i][1])<1){
     moved[i].used=true
@@ -292,12 +300,13 @@ const spans=chain.map(node=>{
 // Farther east, as far as Tullastraße, they are OSM nodes tagged
 // power=catenary_mast. Those of Philipp-Reis-Straße come from the photo again.
 const pairs=[
-  [-153,-248,-153,-233.5],[-108,-247.9,-108.2,-234],[-58.5,-248,-59.2,-234.4],[-1,-249.6,2.3,-235.7],
+  [-239.5,-247.8,-252.5,-228.5],[-206.5,-247.5,-207,-233.8],[-153,-248,-153,-233.5],[-108,-247.9,-108.2,-234],[-58.5,-248,-59.2,-234.4],[-1,-249.6,2.3,-235.7],
   [40.7,-248.7,40.2,-236.8],[82,-248.2,81.7,-237],[111,-248.3,111,-236.3],[138,-245,139.3,-230.3],
   [189.7,-243.3,189.1,-228.2],[229.3,-243.1,229.2,-228],[269.5,-242.7,269,-227.7],[309,-242.6,309.3,-227.7],
   [359.4,-240,357,-226],[395.7,-240.3,395.7,-227.3],[445.3,-238.1,445.1,-228],[500.7,-241,501,-229.3],
   [545.7,-244.3,546.5,-232.5],[588.3,-249,591.2,-237.7],[634,-254,636,-245],[687.3,-263.3,689.3,-254.9],
   [732.5,-270.6,738.3,-260.3],[789.3,-282,788,-269.3],[816,-287,815.5,-274.3],
+  [847,-301.5,860,-265.5],[907.3,-300.2,907.3,-283.3],[937,-299.2,933.5,-285.8],[967,-297.5,965.3,-283.4],
   [996.7,-296.3,994.5,-278.2],[1034.1,-282.1,1027.8,-265.8],[1074.4,-267.2,1071.7,-259.6],
   [1121.1,-250.6,1118.4,-243.2],[1167.5,-234.1,1165.1,-226.9],[1219.9,-217.8,1216.8,-208.2],
   [1248.2,-209.7,1245.3,-198.9],[1312.8,-185.2,1308.7,-174.2],[1359.1,-169.5,1355,-157.9],
@@ -320,16 +329,27 @@ const branch=[
   [1174.2,-104.7,1171.6,-96.4],[1196.6,-105.8,1200.2,-97.6],[1205.9,-112.4,1212.2,-106],
   [1220.3,-140.2,1227.4,-137.6],[1226.7,-159.2,1234.3,-156.8],[1229.4,-185.3,1245.3,-176.8]
 ]
+// Kapellenstraße between Kriegsstraße and Durlacher Tor: opposite OSM nodes
+// with power=catenary_mast. Masts without a counterpart are left out.
+const kapellen=[
+  [1005.9,-317.1,1043.7,-308.2],[1015.3,-334.7,1053.3,-325.1],[1034.3,-368.5,1060.9,-348.5],
+  [1062.5,-387.5,1081,-363.5],[1092.2,-407.5,1112.3,-384.3],[1142.1,-439.4,1156.2,-413.1],
+  [1170,-452.6,1174.5,-428.8],[1191.3,-469.6,1206.7,-456.7],[1201.5,-478.5,1214.8,-462.5],
+  [1232.2,-505.4,1246.6,-490.1],[1264.9,-535.2,1279.1,-521.5],[1286.3,-554.1,1301,-541.3],
+  [1306.5,-573,1320.9,-557.8],[1333.5,-597.8,1346.6,-585.8],[1348.9,-619.9,1364.3,-600.7]
+]
+// The tracks across Kriegsstraße at Karlstor and, from OSM, at Mendelssohnplatz.
+const karlstor=[[-288.5,-241.5,-254,-263.2]],mendelssohn=[[871.9,-262.6,884.4,-264.7]]
 const ride=(line,from,before,to,after)=>{
   const track=new Track(route(lines.findIndex(l=>l.id===line),true)),at=id=>track.route.stops.find(s=>s.id===id).pos
   return {track,from:at(from)-before,to:at(to)+after}
 }
-const allee=ride('5','k61e',60,'k7',0),arm=ride('17','k621',45,'k622',0)
+const allee=ride('5','k61e',130,'k7',0),arm=ride('17','k621',45,'k622',0),street=ride('3 Lessingstraße','k3',60,'k85',0),karl=ride('3','k37',-380,'k37',440),rueppurrer=ride('3','k85',0,'k85',90)
 // The game leaves out a pair if one of its masts is too close to a rail. The
 // positions are only good to about half a metre, so move such a mast outwards
 // along its wire. The margin covers small differences between the services.
 const clearance=2.12,shift=.8
-const routes=[allee.track,arm.track,...['5','17'].map(id=>new Track(route(lines.findIndex(l=>l.id===id))))].map(catenaryRoute)
+const routes=[allee.track,arm.track,street.track,karl.track,new Track(route(lines.findIndex(l=>l.id==='3 Lessingstraße'))),...['5','17'].map(id=>new Track(route(lines.findIndex(l=>l.id===id))))].map(catenaryRoute)
 function clearMast(x,z,dx,dz){
   for(let d=0;d<=shift;d+=.05){
     const post={x:cm(x+d*dx)*.01,z:cm(z+d*dz)*.01,links:[]}
@@ -338,7 +358,7 @@ function clearMast(x,z,dx,dz){
   }
   throw Error('No clear place for the mast at '+x+','+z)
 }
-const poles=[...pairs.map(p=>[p,allee]),...branch.map(p=>[p,arm])].map(([[ax,az,bx,bz],{track,from,to}])=>{
+const poles=[...pairs.map(p=>[p,allee]),...branch.map(p=>[p,arm]),...kapellen.map(p=>[p,street]),...karlstor.map(p=>[p,karl]),...mendelssohn.map(p=>[p,rueppurrer])].map(([[ax,az,bx,bz],{track,from,to}])=>{
   const span=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/span,uz=(bz-az)/span
   ;[ax,az]=clearMast(ax,az,-ux,-uz)
   ;[bx,bz]=clearMast(bx,bz,ux,uz)

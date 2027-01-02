@@ -99,7 +99,7 @@ test('Stop plates never list extras or lines that only pass as special workings'
 })
 
 test('Stop plates keep regular branches and do not depend on the driven service',()=>{
-  assert.ok(listed('4 Kriegsstraße','k85').includes('4'))
+  assert.ok(listed('4','k85').includes('4'))
   assert.ok(listed('S4 Grötzingen','de:08215:1526:1:1').includes('S4'))
   assert.deepEqual(listed('1','k7',true),listed('NL2','k7'))
 })

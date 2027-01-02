@@ -14,6 +14,9 @@ const pairRadius=4.95,singleRadius=1.52
 // Two ramps lie between the two surface tracks. Hide only their own
 // rails, up to the points where all four tracks meet.
 const rampRadius=site=>besideRamp(site)?2.4:7.65
+// A railway crossing the driven line at more than about 40 degrees cannot be
+// one of its own rails. It runs on through the pair without a gap.
+const across=.77
 const key=(x,z)=>x*65536+z
 const tile=x=>Math.floor(x/size)
 const loopBounds={
@@ -121,6 +124,7 @@ function tileMask(parts,turnout,loopParts){
     let intervals
     for(const c of loop?loopParts:parts){
       if(c.except?.includes(edge)||c.only&&!c.only.includes(edge)||(blade&&c.elevation!=null)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
+      if(!loop&&c.elevation!=null&&!c.single&&Math.abs(dx*c.dx+dz*c.dz)<across*length*c.length)continue
       const cut=intersection(a,dx/length,dz/length,length,c)
       if(!cut)continue
       // The active line hides its underlying OSM rails. Keep the second

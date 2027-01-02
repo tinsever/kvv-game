@@ -143,6 +143,12 @@ export function shortTurn(ids,i,pos){
     options,index:0,target:options[0].name}
 }
 
+// Trams arriving at Europäische Schule set down at track 2 ("Ausstieg" in OSM).
+// At Jägerhaus the platform for this is on the loop itself. In both places boarding
+// is at track 1 behind the loop, so nobody waits at the other platform.
+const setDown=new Set(['k3012','k409'])
+export const exitOnly=stop=>setDown.has(stop.id)&&!!stop.loop&&!!stop.index!==!!stop.counterpart
+
 export function secondPlatform(stop){
   if(!stop.loop?.length)return
   return {...stop,counterpart:true,platformCode:stop.oppositeCode,oppositeCode:stop.platformCode,

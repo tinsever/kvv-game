@@ -64,6 +64,12 @@ export const sharedLanes=[...streetTrackLanes,
 // the kerb and the southern track. OSM node 402502204 gives the front.
 export const waitingBus={front:[-379.6,-749.9],dx:.997,dz:.077,sign:['73','NEUREUT-','KIRCHFELD'],onTrack:true}
 
+// The bus of line 31 waits at Waldstadt Zentrum between two trips and faces
+// the trams from the city. Line and destination are from OSM route relation
+// 1861351, 2027-01-01. Stop position 4014639430 would leave its rear in the
+// bend of the bay, so the front is 6 m ahead of it.
+export const waldstadtBus={front:[3453.76,-3498.37],dx:-.557,dz:.831,sign:['31','DURLACH','BAHNHOF']}
+
 // Buses at Durlach Turmberg. Bays, line numbers and destinations are from OSM,
 // 2026-12-30: stop positions 3396513795, 3396527393, 391983244 on the lane
 // tagged bus:lanes:backward=designated and 985949605 on the bus road beside
@@ -90,7 +96,11 @@ const ettlingenBuses=[
   const dx=.891,dz=.454,across=side*3.85
   return {...bus,front:[724.6+along*dx-across*dz,7214.7+along*dz+across*dx],dx:side*dx,dz:side*dz}
 })
-export const waitingBuses=[waitingBus,...ettlingenBuses,...turmbergBuses]
+// The bus of line 71 waits at its first stop beside Bernhardusplatz. Line and
+// destination are from OSM route relation 2272722, 2027-01-02, the place from
+// stop position 7057899966 and a bus in the aerial photo DOP20.
+export const bernhardusBus={front:[1467.9,-659.3],dx:-.866,dz:.5,sign:['71','AM','ZINKEN']}
+export const waitingBuses=[waitingBus,...ettlingenBuses,...turmbergBuses,bernhardusBus]
 
 const climb=(d,ramp)=>{
   const [from,to]=ramp.length?ramp:[0,ramp]

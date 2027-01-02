@@ -343,17 +343,17 @@ function passenger(b,v,paint,near) {
 
 // Tiny three-column glyphs for the registration plates and bus matrix.
 // Adjacent cells in a row share a face. No textures or extra draw calls.
-const type={
+export const matrixGlyphs={
   K:'55655',A:'25755',E:'74647',S:'74217',O:'75557',N:'65555',D:'65556',
   R:'65655',F:'74644',H:'55755',T:'72222',' ':'00000',
   C:'74447',I:'72227',L:'44447',U:'55557','-':'00700',
   V:'55552',B:'65656',W:'55575',G:'34553','Ö':'50757',
-  P:'65644',Z:'71247',
+  P:'65644',Z:'71247',M:'57555',
   0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71222',8:'75757',9:'75717'
 }
 function lettering(b,p,text,x,y,unit,c,m,d) {
   for(const char of text) {
-    const rows=type[char]
+    const rows=matrixGlyphs[char]
     for(let i=0;i<5;i++) {
       let j=0
       while(j<3) {

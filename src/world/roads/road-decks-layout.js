@@ -1,7 +1,7 @@
 import { clampToStart as clamp } from '../../shared/math.js'
 import { reader } from './roads-reader.js'
 import data from '../../data/roads-data.json' with {type:'json'}
-import groundSurvey from '../../data/ground-data.json' with {type:'json'}
+import { subways } from './road-tunnels-tags.js'
 import { getRailGraph,railTileSize } from '../../network/sidetracks-graph.js'
 import { railElevation,elevationNear } from '../../track/gradients.js'
 import { reliefDrop } from '../terrain/relief.js'
@@ -65,7 +65,7 @@ function distance(s,x,z){
 // surveyed lining and footways in the foundation check, independently
 // of the draw order of the upper and lower roads.
 const passages=new Map()
-for(const [points,width,flags]of groundSurvey.subways){
+for(const [points,width,flags]of subways){
   const [left,right]=kerbs(width,flags)
   for(let i=1;i<points.length;i++){
     const q=line(...points[i-1],...points[i])

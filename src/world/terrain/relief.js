@@ -6,6 +6,8 @@ import { poststrasseGround } from '../roads/poststrasse.js'
 import survey from '../../data/ground-data.json' with {type:'json'}
 import forbach from '../../data/forbach-ground-data.json' with {type:'json'}
 import { streetGround } from '../../track/gradients.js'
+import { slantedGround } from './slanted-ground.js'
+import { junctionDistance } from '../../track/junction-level.js'
 
 // Signed elevations in the DGM use Karlsruhe's local datum. Each 192 m
 // tile has one extra sample along its east and south edges so that both
@@ -51,6 +53,31 @@ function decodeSurface(bytes){
   return grid
 }
 
+// Places where the squares are level but the DGM is not, as west, east, north
+// and south edge. At Karlstor it dips where ramp and tunnel meet, and the ramps
+// themselves come from road-tunnels-profile.js. At the other places the survey
+// dates from the construction pits of the underground stations or looks down
+// the stairwells, which station-tunnel-entrances.js draws.
+const levelGround=[
+  [-230,-152,-254,-224],   // Karlstor
+  [1422,1464,-642,-614],   // Durlacher Tor: escalators on the square
+  [1360,1380,-674,-636],   // Durlacher Tor: stairs to the north-west
+  [1402,1428,-596,-584],   // Durlacher Tor: stairs to the south
+  [1302,1346,-618,-588],   // Durlacher Tor: stairs to the west
+  [820,844,-664,-648],     // Kronenplatz
+  [340,356,-212,-184]      // Ettlinger Tor: stairs at the building site
+]
+function levelSquares(grid,ix,iz){
+  const x0=ix*size,z0=iz*size
+  for(const [west,east,north,south] of levelGround){
+    if(east<x0||west>x0+size||south<z0||north>z0+size)continue
+    for(let k=0;k<grid.length;k++){
+      const i=k%plane,x=x0+2*(i%n),z=z0+2*Math.floor(i/n)
+      if(x>=west&&x<=east&&z>=north&&z<=south)grid[k]=0
+    }
+  }
+}
+
 // The terrain below rails in a street lies level with them. Roads and paths
 // would otherwise hover above it or sink into it by several centimetres.
 // The 5 cm steps of the survey are too coarse for that.
@@ -58,14 +85,28 @@ function levelStreets(grid,ix,iz){
   let result=grid
   for(let z=0;z<n;z++)for(let x=0;x<n;x++){
     const street=streetGround(ix*size+2*x,iz*size+2*z)
-    if(!street)continue
-    if(result===grid)result=Float32Array.from(grid)
     const i=z*n+x
-    // The third field holds bridges above the street.
-    for(let k=i;k<Math.min(grid.length,2*plane);k+=plane){
-      const change=street.drop-grid[k]*.05
-      if(Math.abs(change)<.6)result[k]+=change/.05*street.share
+    if(street){
+      if(result===grid)result=Float32Array.from(grid)
+      // The third field holds bridges above the street. The second follows the
+      // underpass below Durlacher Tor, where the street itself stays level.
+      const level=Math.abs(street.drop-result[i]*.05)<.6&&junctionDistance(ix*size+2*x,iz*size+2*z)<8
+      for(let k=i;k<Math.min(result.length,2*plane);k+=plane){
+        const change=street.drop-result[k]*.05
+        if(Math.abs(change)<.6||level&&change<0)result[k]+=change/.05*street.share
+      }
+      if(street.share===1)continue
     }
+    // At a slanted crossing only the road rises to the rails, not the ground.
+    const crossing=slantedGround(ix*size+2*x,iz*size+2*z)
+    if(!crossing)continue
+    // Most squares have a single field for the ground and the roads.
+    if(result.length===plane){
+      const both=new Float32Array(2*plane)
+      both.set(result);both.set(result,plane)
+      result=both
+    }else if(result===grid)result=Float32Array.from(grid)
+    result[i+plane]+=(crossing.drop/.05-result[i+plane])*crossing.share
   }
   return result
 }
@@ -86,6 +127,7 @@ export function reliefTile(ix,iz){
     if(ix===56&&iz>=145&&iz<=147)wildbadGround(grid,ix,iz,n)
     durlachGround(grid,ix,iz,n)
     poststrasseGround(grid,ix,iz,n)
+    levelSquares(grid,ix,iz)
     if(cache.size>=100)cache.delete(cache.keys().next().value)
     cache.set(key,grid=levelStreets(grid,ix,iz))
   }

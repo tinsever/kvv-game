@@ -4,7 +4,6 @@
 // still be selected explicitly as start or destination.
 /** @type {Record<string, string[]>} */
 const bypass={
-  '4':['k80'],
   '18':['k9','k10'],
   S4:['k1510'],
   S12:['k1206','k1207','k1208','k1209','k1210','08215:1220','08215:1237'],

@@ -1,3 +1,6 @@
+import groundSurvey from '../../data/ground-data.json' with {type:'json'}
+import ramps from '../../data/tunnel-ramps.json' with {type:'json'}
+
 // OpenStreetMap centre lines in the local metre grid. The ends identify
 // the original ways even if ground-data is regenerated in a new order.
 // Columns after x,z,u,v are highway, surface, signed height limit (m),
@@ -333,6 +336,12 @@ const key=(x,z,u,v)=>x+','+z+','+u+','+v
 const byWay=new Map(surveyed.map(([x,z,u,v,kind,paving,limit,lit,joined,stairs])=>[
   key(x,z,u,v),{kind,paving,limit,lit,joined,stairs}
 ]))
+// Portals of the newer road tunnels, from scripts/build-tunnel-ramps.py. Their
+// line begins at the portal and ends where nobody can see it from outside.
+for(const {points,kind,surface,lit} of ramps.tunnels)
+  byWay.set(key(...points[0],...points.at(-1)),{kind,paving:surface,limit:0,lit,joined:2,stairs:0,portal:true})
+// Points, width and number of lanes of every road or path under the ground.
+export const subways=[...groundSurvey.subways,...ramps.tunnels.map(t=>[t.points,t.width,t.lanes])]
 export function crossingTags(points){
   return byWay.get(key(...points[0],...points.at(-1)))
 }
